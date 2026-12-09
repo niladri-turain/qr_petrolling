@@ -15,6 +15,8 @@ class AppColors {
 
   static const Color success = Color(0xFF10B981);
   static const Color successBg = Color(0xFFECFDF5);
+  static const Color successText = Color(0xFF047857); // readable green for text on white
+  static const Color onAccent = Color(0xFF063B2A); // dark text on the brand green
   static const Color warning = Color(0xFFF59E0B);
   static const Color warningBg = Color(0xFFFFF7E6);
   static const Color error = Color(0xFFDC2626);

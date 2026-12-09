@@ -25,7 +25,17 @@ void main() {
     await tester.pump();
     expect(find.text('Please enter your mobile number'), findsOneWidget);
 
+    // Partial number: no verified badge text yet
+    await tester.enterText(find.byType(TextField), '98765');
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Valid number. Tap Send OTP to continue.'), findsNothing);
+
+    // Full valid number: verified state appears
     await tester.enterText(find.byType(TextField), '9876543210');
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Valid number. Tap Send OTP to continue.'), findsOneWidget);
+    expect(find.text('Verified'), findsOneWidget);
+
     await tester.tap(find.text('Send OTP'));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));

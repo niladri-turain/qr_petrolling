@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/utils/validators.dart';
+import 'verified_badge.dart';
 
 /// Mobile number field with a fixed +91 country code (10 digits).
 class PhoneInputField extends StatefulWidget {
@@ -26,15 +28,27 @@ class PhoneInputField extends StatefulWidget {
 
 class _PhoneInputFieldState extends State<PhoneInputField> {
   final _focus = FocusNode();
+  bool _isValid = false;
 
   @override
   void initState() {
     super.initState();
-    _focus.addListener(() => setState(() {}));
+    _focus.addListener(_refresh);
+    widget.controller.addListener(_onTextChanged);
+    _isValid = Validators.isValidMobile(widget.controller.text);
+  }
+
+  void _refresh() => setState(() {});
+
+  /// Live validation: rebuild only when valid/invalid actually flips.
+  void _onTextChanged() {
+    final valid = Validators.isValidMobile(widget.controller.text);
+    if (valid != _isValid) setState(() => _isValid = valid);
   }
 
   @override
   void dispose() {
+    widget.controller.removeListener(_onTextChanged);
     _focus.dispose();
     super.dispose();
   }
@@ -44,7 +58,9 @@ class _PhoneInputFieldState extends State<PhoneInputField> {
     final hasError = widget.errorText != null;
     final borderColor = hasError
         ? AppColors.error
-        : _focus.hasFocus
+        : _isValid
+            ? AppColors.accent
+            : _focus.hasFocus
             ? AppColors.link
             : AppColors.inputBorder;
 
@@ -54,7 +70,7 @@ class _PhoneInputFieldState extends State<PhoneInputField> {
         const Text('Mobile number', style: AppTextStyles.label),
         const SizedBox(height: 8),
         AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
+          duration: const Duration(milliseconds: 250),
           height: 56,
           decoration: BoxDecoration(
             color: AppColors.surface,
@@ -103,13 +119,30 @@ class _PhoneInputFieldState extends State<PhoneInputField> {
                   ),
                 ),
               ),
+              Padding(
+                padding: const EdgeInsets.only(right: 10),
+                child: VerifiedBadge(visible: _isValid && !hasError),
+              ),
             ],
           ),
         ),
         const SizedBox(height: 8),
-        Text(
-          widget.errorText ?? "We'll send a 4-digit verification code by SMS.",
-          style: AppTextStyles.caption.copyWith(color: hasError ? AppColors.error : null),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 200),
+          child: Text(
+            widget.errorText ??
+                (_isValid
+                    ? 'Valid number. Tap Send OTP to continue.'
+                    : "We'll send a 4-digit verification code by SMS."),
+            key: ValueKey('${hasError}_$_isValid'),
+            style: AppTextStyles.caption.copyWith(
+              color: hasError
+                  ? AppColors.error
+                  : _isValid
+                      ? AppColors.successText
+                      : null,
+            ),
+          ),
         ),
       ],
     );

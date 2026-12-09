@@ -5,6 +5,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/utils/validators.dart';
 import '../../widgets/app_logo.dart';
 import '../../widgets/phone_input_field.dart';
 import '../../widgets/primary_button.dart';
@@ -27,16 +28,9 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  /// Indian mobile: 10 digits starting with 6-9.
-  String? _validate(String v) {
-    if (v.isEmpty) return 'Please enter your mobile number';
-    if (!RegExp(r'^[6-9]\d{9}$').hasMatch(v)) return 'Enter a valid 10-digit mobile number';
-    return null;
-  }
-
   Future<void> _sendOtp() async {
     final mobile = _mobileCtrl.text.trim();
-    final error = _validate(mobile);
+    final error = Validators.mobile(mobile);
     setState(() => _error = error);
     if (error != null) return;
 
