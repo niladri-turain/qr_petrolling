@@ -28,8 +28,14 @@ class RouteGenerator {
       case AppRoutes.dashboard:
         return _page(const DashboardPage(), settings);
       case AppRoutes.scanner:
-        // args: the checkpoint to scan (CheckpointModel)
-        return _page(ScannerPage(checkpoint: args as CheckpointModel?), settings);
+        // args: ScannerArgs (or just a CheckpointModel)
+        final scan = args is ScannerArgs
+            ? args
+            : ScannerArgs(checkpoint: args as CheckpointModel?);
+        return _page(
+          ScannerPage(checkpoint: scan.checkpoint, location: scan.location),
+          settings,
+        );
       case AppRoutes.scanSuccess:
         // args: the saved scan log (ScanLogModel)
         return _page(ScanSuccessPage(log: args as ScanLogModel?), settings);

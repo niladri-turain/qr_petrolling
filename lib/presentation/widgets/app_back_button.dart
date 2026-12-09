@@ -1,30 +1,21 @@
 import 'package:flutter/material.dart';
 
-import '../../core/constants/app_colors.dart';
+import 'app_icon_button.dart';
 
-/// 44x44 rounded white back button.
+/// 44x44 rounded back button (white, or [dark] for the scanner).
 class AppBackButton extends StatelessWidget {
   final VoidCallback? onPressed;
+  final bool dark;
 
-  const AppBackButton({super.key, this.onPressed});
+  const AppBackButton({super.key, this.onPressed, this.dark = false});
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: AppColors.border),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onPressed ?? () => Navigator.maybePop(context),
-        child: const SizedBox(
-          width: 44,
-          height: 44,
-          child: Icon(Icons.arrow_back_rounded, size: 20, color: AppColors.textPrimary),
-        ),
-      ),
+    return AppIconButton(
+      icon: Icons.arrow_back_rounded,
+      dark: dark,
+      tooltip: 'Back',
+      onPressed: onPressed ?? () => Navigator.maybePop(context),
     );
   }
 }
