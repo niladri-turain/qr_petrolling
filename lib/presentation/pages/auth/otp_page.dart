@@ -1,15 +1,13 @@
-import 'dart:async';
-import 'dart:math';
-
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../providers/auth_provider.dart';
 import '../../widgets/app_back_button.dart';
-import '../../widgets/demo_otp_card.dart';
 import '../../widgets/otp_input_field.dart';
 import '../../widgets/primary_button.dart';
 import '../../widgets/resend_otp_timer.dart';
@@ -25,73 +23,47 @@ class OtpPage extends StatefulWidget {
 
 class _OtpPageState extends State<OtpPage> {
   final _otpCtrl = TextEditingController();
-  final _random = Random();
-
-  late String _generatedOtp;
-  Timer? _timer;
-  int _secondsLeft = AppConstants.otpResendSeconds;
   String? _error;
-  bool _verifying = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _issueOtp();
-  }
 
   @override
   void dispose() {
-    _timer?.cancel();
     _otpCtrl.dispose();
     super.dispose();
   }
 
-  /// Static flow: create a random 4-digit OTP and show it like an SMS.
-  /// TODO: replace with the real send/resend OTP API.
-  void _issueOtp() {
-    _generatedOtp = (1000 + _random.nextInt(9000)).toString();
-    _startTimer();
+  void _toast(String msg) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(msg)));
   }
 
-  void _startTimer() {
-    _timer?.cancel();
-    setState(() => _secondsLeft = AppConstants.otpResendSeconds);
-    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (_secondsLeft <= 1) {
-        t.cancel();
-        setState(() => _secondsLeft = 0);
-      } else {
-        setState(() => _secondsLeft--);
-      }
-    });
-  }
-
-  void _resend() {
+  Future<void> _resend() async {
     _otpCtrl.clear();
     setState(() => _error = null);
-    _issueOtp();
+    final auth = context.read<AuthProvider>();
+    final ok = await auth.resendOtp();
+    if (!mounted) return;
+    _toast(ok ? 'A new code has been sent' : (auth.error ?? 'Could not resend the code'));
   }
 
   Future<void> _verify() async {
+    final auth = context.read<AuthProvider>();
+    if (auth.isLoading) return;
     final otp = _otpCtrl.text;
     if (otp.length < AppConstants.otpLength) {
       setState(() => _error = 'Enter the 4-digit code');
       return;
     }
 
-    setState(() => _verifying = true);
-    await Future.delayed(const Duration(milliseconds: 600));
+    FocusScope.of(context).unfocus();
+    final ok = await auth.verifyOtp(otp);
     if (!mounted) return;
 
-    if (otp != _generatedOtp) {
-      setState(() {
-        _verifying = false;
-        _error = 'Incorrect code. Please try again.';
-      });
+    if (!ok) {
+      setState(() => _error = auth.error ?? 'Incorrect code. Please try again.');
       _otpCtrl.clear();
       return;
     }
-
     Navigator.pushNamedAndRemoveUntil(context, AppRoutes.dashboard, (_) => false);
   }
 
@@ -103,6 +75,8 @@ class _OtpPageState extends State<OtpPage> {
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+
     return Scaffold(
       body: SafeArea(
         child: LayoutBuilder(
@@ -158,14 +132,12 @@ class _OtpPageState extends State<OtpPage> {
                       Text(_error!, style: const TextStyle(fontSize: 13, color: AppColors.error)),
                     ],
                     const SizedBox(height: 24),
-                    ResendOtpTimer(secondsLeft: _secondsLeft, onResend: _resend),
-                    const SizedBox(height: 20),
-                    DemoOtpCard(otp: _generatedOtp),
+                    ResendOtpTimer(secondsLeft: auth.secondsLeft, onResend: _resend),
                     const Spacer(),
                     const SizedBox(height: 24),
                     PrimaryButton(
                       label: 'Verify & Continue',
-                      isLoading: _verifying,
+                      isLoading: auth.isLoading,
                       onPressed: _verify,
                     ),
                   ],

@@ -1,20 +1,66 @@
+import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../data/models/auth_session_model.dart';
+import '../../data/models/guard_model.dart';
+import '../../data/models/otp_challenge_model.dart';
 import '../constants/storage_keys.dart';
 
-/// Local key-value storage (token, cached user).
+/// Local key-value storage: OTP challenge, token and the signed-in guard.
 class StorageService {
   final SharedPreferences _prefs;
 
   StorageService(this._prefs);
 
-  String? get token => _prefs.getString(StorageKeys.accessToken);
-  Future<void> saveToken(String token) => _prefs.setString(StorageKeys.accessToken, token);
+  // ---- OTP challenge (from otp/request) ----
+  OtpChallengeModel? get otpChallenge =>
+      _readJson(StorageKeys.otpChallenge, OtpChallengeModel.fromJson);
 
-  bool get isLoggedIn => (token ?? '').isNotEmpty;
+  Future<void> saveOtpChallenge(OtpChallengeModel c) =>
+      _prefs.setString(StorageKeys.otpChallenge, jsonEncode(c.toJson()));
+
+  Future<void> clearOtpChallenge() => _prefs.remove(StorageKeys.otpChallenge);
+
+  // ---- Session (from otp/verify) ----
+  String? get token => _prefs.getString(StorageKeys.accessToken);
+
+  DateTime? get tokenExpiresAt =>
+      DateTime.tryParse(_prefs.getString(StorageKeys.tokenExpiresAt) ?? '');
+
+  GuardModel? get guard => _readJson(StorageKeys.guard, GuardModel.fromJson);
+
+  bool get isLoggedIn {
+    final exp = tokenExpiresAt;
+    return (token ?? '').isNotEmpty && (exp == null || exp.isAfter(DateTime.now()));
+  }
+
+  Future<void> saveSession(AuthSessionModel s) async {
+    await _prefs.setString(StorageKeys.accessToken, s.accessToken);
+    if (s.expiresAt != null) {
+      await _prefs.setString(StorageKeys.tokenExpiresAt, s.expiresAt!.toIso8601String());
+    }
+    await _prefs.setString(StorageKeys.guard, jsonEncode(s.guard.toJson()));
+  }
+
+  /// Updates the cached guard (e.g. after GET guard/me).
+  Future<void> saveGuard(GuardModel g) =>
+      _prefs.setString(StorageKeys.guard, jsonEncode(g.toJson()));
 
   Future<void> clear() async {
     await _prefs.remove(StorageKeys.accessToken);
-    await _prefs.remove(StorageKeys.user);
+    await _prefs.remove(StorageKeys.tokenExpiresAt);
+    await _prefs.remove(StorageKeys.guard);
+    await _prefs.remove(StorageKeys.otpChallenge);
+  }
+
+  T? _readJson<T>(String key, T Function(Map<String, dynamic>) parse) {
+    final raw = _prefs.getString(key);
+    if (raw == null) return null;
+    try {
+      return parse(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      return null;
+    }
   }
 }

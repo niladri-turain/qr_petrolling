@@ -10,12 +10,14 @@ class DashboardHeader extends StatelessWidget {
   final String userName;
   final Widget child;
   final VoidCallback? onNotificationTap;
+  final VoidCallback? onProfileTap;
 
   const DashboardHeader({
     super.key,
     required this.userName,
     required this.child,
     this.onNotificationTap,
+    this.onProfileTap,
   });
 
   @override
@@ -30,28 +32,45 @@ class DashboardHeader extends StatelessWidget {
         children: [
           Row(
             children: [
-              UserAvatar(name: userName),
-              const SizedBox(width: 12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      DateFormatter.greeting(),
-                      style: const TextStyle(fontSize: 13, color: AppColors.textOnPrimaryMuted),
+                child: Semantics(
+                  button: true,
+                  label: 'Open profile',
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onProfileTap,
+                    child: Row(
+                      children: [
+                        UserAvatar(name: userName),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                DateFormatter.greeting(),
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: AppColors.textOnPrimaryMuted,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                userName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      userName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
               NotificationButton(hasUnread: true, onPressed: onNotificationTap),

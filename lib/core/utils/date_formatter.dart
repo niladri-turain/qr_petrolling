@@ -38,4 +38,13 @@ class DateFormatter {
     final sameHalf = (start.hour < 12) == (end.hour < 12);
     return '${sameHalf ? s.substring(0, s.length - 3) : s}–$e';
   }
+
+  /// Short countdown: "<1 min", "12 min", "1 h 05 min".
+  static String countdown(Duration d) {
+    if (d.isNegative || d.inMinutes < 1) return '<1 min';
+    final h = d.inHours;
+    final m = d.inMinutes % 60;
+    if (h == 0) return '$m min';
+    return '$h h ${m.toString().padLeft(2, '0')} min';
+  }
 }

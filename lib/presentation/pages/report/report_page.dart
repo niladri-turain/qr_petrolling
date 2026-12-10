@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/di/service_locator.dart';
-import '../../../core/routes/app_routes.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../../../data/models/report_model.dart';
 import '../../../data/models/task_model.dart';
@@ -14,7 +13,6 @@ import '../../widgets/app_bottom_nav_bar.dart';
 import '../../widgets/app_filter_tabs.dart';
 import '../../widgets/app_icon_button.dart';
 import '../../widgets/stat_tile.dart';
-import '../scanner/scanner_page.dart';
 import 'widgets/report_history_card.dart';
 import 'widgets/scan_timeline.dart';
 
@@ -103,13 +101,16 @@ class _ReportView extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 10),
-                        Expanded(child: StatTile(value: report.totalCount, label: 'Total')),
+                        Expanded(
+                          child: StatTile(value: report.totalCount, label: 'Total'),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 24),
                     _SectionHeader(
                       title: report.floorName,
-                      trailing: '${DateFormatter.dayMonth(report.date)} · '
+                      trailing:
+                          '${DateFormatter.dayMonth(report.date)} · '
                           '${report.visitType == VisitType.oneTime ? 'One Time' : 'Multiple'}',
                     ),
                     const SizedBox(height: 12),
@@ -131,17 +132,7 @@ class _ReportView extends StatelessWidget {
         ),
         bottomNavigationBar: AppBottomNavBar(
           current: NavTab.report,
-          onTabSelected: (tab) {
-            if (tab == NavTab.home) Navigator.maybePop(context);
-          },
-          onScanPressed: () => Navigator.pushNamed(
-            context,
-            AppRoutes.scanner,
-            arguments: ScannerArgs(
-              checkpoint: report?.nextPending,
-              location: report?.floorName,
-            ),
-          ),
+          onTabSelected: (tab) => AppBottomNavBar.navigate(context, NavTab.report, tab),
         ),
       ),
     );

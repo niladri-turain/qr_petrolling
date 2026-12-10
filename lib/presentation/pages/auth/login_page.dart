@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/validators.dart';
+import '../../../providers/auth_provider.dart';
 import '../../widgets/app_logo.dart';
 import '../../widgets/phone_input_field.dart';
 import '../../widgets/primary_button.dart';
@@ -20,7 +22,6 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   final _mobileCtrl = TextEditingController();
   String? _error;
-  bool _loading = false;
 
   @override
   void dispose() {
@@ -35,12 +36,13 @@ class _LoginPageState extends State<LoginPage> {
     if (error != null) return;
 
     FocusScope.of(context).unfocus();
-    setState(() => _loading = true);
-    // Static flow for now: simulate the API call.
-    // TODO: replace with context.read<AuthProvider>().sendOtp(mobile).
-    await Future.delayed(const Duration(milliseconds: 800));
+    final auth = context.read<AuthProvider>();
+    final ok = await auth.requestOtp(mobile);
     if (!mounted) return;
-    setState(() => _loading = false);
+    if (!ok) {
+      setState(() => _error = auth.error ?? 'Could not send OTP. Please try again.');
+      return;
+    }
     Navigator.pushNamed(context, AppRoutes.otp, arguments: mobile);
   }
 
@@ -81,7 +83,7 @@ class _LoginPageState extends State<LoginPage> {
                         PrimaryButton(
                           label: 'Send OTP',
                           trailingIcon: Icons.arrow_forward_rounded,
-                          isLoading: _loading,
+                          isLoading: context.watch<AuthProvider>().isLoading,
                           onPressed: _sendOtp,
                         ),
                       ],

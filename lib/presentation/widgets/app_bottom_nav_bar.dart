@@ -1,21 +1,39 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/routes/app_routes.dart';
 
-enum NavTab { home, report }
+enum NavTab {
+  home(AppRoutes.dashboard),
+  history(AppRoutes.history),
+  report(AppRoutes.report),
+  profile(AppRoutes.profile);
 
-/// Bottom bar: Home, a raised centre scan button, and Report.
+  final String route;
+
+  const NavTab(this.route);
+}
+
+/// Bottom bar: Home, History, Report and Profile.
 class AppBottomNavBar extends StatelessWidget {
   final NavTab current;
   final ValueChanged<NavTab> onTabSelected;
-  final VoidCallback onScanPressed;
 
-  const AppBottomNavBar({
-    super.key,
-    required this.current,
-    required this.onTabSelected,
-    required this.onScanPressed,
-  });
+  const AppBottomNavBar({super.key, required this.current, required this.onTabSelected});
+
+  /// Default tab switching: Home pops back to the dashboard; other tabs sit
+  /// on top of it (one at a time, so the stack never grows).
+  static void navigate(BuildContext context, NavTab from, NavTab to) {
+    if (from == to) return;
+    final nav = Navigator.of(context);
+    if (to == NavTab.home) {
+      nav.popUntil(ModalRoute.withName(AppRoutes.dashboard));
+    } else if (from == NavTab.home) {
+      nav.pushNamed(to.route);
+    } else {
+      nav.pushReplacementNamed(to.route);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -28,35 +46,25 @@ class AppBottomNavBar extends StatelessWidget {
         color: AppColors.surface,
         border: Border(top: BorderSide(color: AppColors.border)),
       ),
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.center,
+      child: Row(
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: _NavItem(
-                  icon: Icons.home_outlined,
-                  activeIcon: Icons.home_rounded,
-                  label: 'Home',
-                  active: current == NavTab.home,
-                  onTap: () => onTabSelected(NavTab.home),
-                ),
-              ),
-              const SizedBox(width: 90),
-              Expanded(
-                child: _NavItem(
-                  icon: Icons.description_outlined,
-                  activeIcon: Icons.description_rounded,
-                  label: 'Report',
-                  active: current == NavTab.report,
-                  onTap: () => onTabSelected(NavTab.report),
-                ),
-              ),
-            ],
-          ),
-          Positioned(top: -30, child: _ScanButton(onPressed: onScanPressed)),
+          _item(NavTab.home, Icons.home_outlined, Icons.home_rounded, 'Home'),
+          _item(NavTab.history, Icons.history_rounded, Icons.history_rounded, 'History'),
+          _item(NavTab.report, Icons.description_outlined, Icons.description_rounded, 'Report'),
+          _item(NavTab.profile, Icons.person_outline_rounded, Icons.person_rounded, 'Profile'),
         ],
+      ),
+    );
+  }
+
+  Widget _item(NavTab tab, IconData icon, IconData activeIcon, String label) {
+    return Expanded(
+      child: _NavItem(
+        icon: icon,
+        activeIcon: activeIcon,
+        label: label,
+        active: current == tab,
+        onTap: () => onTabSelected(tab),
       ),
     );
   }
@@ -96,41 +104,6 @@ class _NavItem extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _ScanButton extends StatelessWidget {
-  final VoidCallback onPressed;
-
-  const _ScanButton({required this.onPressed});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.3),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Material(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: onPressed,
-          child: const SizedBox(
-            width: 60,
-            height: 60,
-            child: Icon(Icons.qr_code_scanner_rounded, size: 28, color: AppColors.accent),
-          ),
-        ),
       ),
     );
   }

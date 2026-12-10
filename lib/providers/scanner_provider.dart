@@ -1,27 +1,23 @@
-import '../data/models/scan_log_model.dart';
-import '../data/repositories/task_repository.dart';
+import '../data/models/scan_result_model.dart';
+import '../data/repositories/duty_repository.dart';
 import 'base_provider.dart';
 
 class ScannerProvider extends BaseProvider {
-  final TaskRepository _repo;
+  final DutyRepository _repo;
 
   ScannerProvider(this._repo);
 
-  ScanLogModel? lastLog;
+  ScanResultModel? lastResult;
 
-  /// Called when a QR code is detected by the camera.
-  Future<ScanLogModel?> submitScan({
-    required int taskId,
-    required int checkpointId,
-    int? slotId,
-    required String qrCode,
-  }) async {
-    lastLog = await run(() => _repo.scanCheckpoint(
-          taskId: taskId,
-          checkpointId: checkpointId,
-          slotId: slotId,
-          qrCode: qrCode,
-        ));
-    return lastLog;
+  bool get sessionExpired => errorStatus == 401;
+
+  /// Sends the QR token read by the camera for [visitId] (POST guard/scans).
+  Future<ScanResultModel?> submitScan({required String visitId, required String qrToken}) async {
+    lastResult = await run(() => _repo.submitScan(visitId: visitId, qrToken: qrToken));
+    return lastResult;
+  }
+
+  void clearError() {
+    if (error != null) setState(ViewState.idle);
   }
 }

@@ -66,5 +66,14 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>The camera is used to scan checkpoint QR codes during patrol.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Connects to the QR Petrolling server on your local network.</string>
 </dict>
 </plist>

@@ -1,16 +1,21 @@
 /// All API endpoints in one place.
-/// TODO: replace [baseUrl] with the real server URL.
 class ApiEndpoints {
   ApiEndpoints._();
 
-  static const String baseUrl = 'https://api.example.com/api/v1/';
+  static const String baseUrl = 'http://192.168.0.240:4000/api/v1/';
 
   // Auth
-  static const String sendOtp = 'auth/send-otp';
-  static const String verifyOtp = 'auth/verify-otp';
-  static const String resendOtp = 'auth/resend-otp';
-  static const String logout = 'auth/logout';
-  static const String profile = 'guard/profile';
+  static const String requestOtp = 'guard/auth/otp/request'; // also used to resend
+  static const String verifyOtp = 'guard/auth/otp/verify';
+  static const String logout = 'guard/auth/logout';
+  static const String profile = 'guard/me'; // GET, needs Bearer token
+
+  // Duties (Bearer token)
+  static const String today = 'guard/today'; // dashboard: now / next / recent
+  static const String duties = 'guard/duties';
+  static const String history = 'guard/history'; // ?page=1&pageSize=20
+  static const String scans = 'guard/scans'; // POST {visitId, qrToken, requestId}
+  static String duty(String id) => 'guard/duties/$id';
 
   // Tasks
   static const String todayTask = 'guard/tasks/today';
