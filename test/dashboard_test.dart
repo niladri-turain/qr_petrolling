@@ -15,19 +15,22 @@ import 'package:qr_petrolling/presentation/pages/dashboard/widgets/current_visit
 import 'package:qr_petrolling/presentation/pages/scanner/scanner_page.dart';
 import 'package:qr_petrolling/presentation/widgets/countdown_text.dart';
 import 'package:qr_petrolling/providers/auth_provider.dart';
+import 'package:qr_petrolling/providers/dashboard_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 String _iso(DateTime t) => t.toUtc().toIso8601String();
 
 /// guard/today shaped like the real server, built around [now].
-Map<String, dynamic> todayJson(DateTime now, {bool withNow = true}) {
+Map<String, dynamic> todayJson(DateTime now, {bool withNow = true, int? endInSeconds}) {
   Map<String, dynamic> cp(String code, String name) => {
     'id': 'c-$code',
     'code': code,
     'name': name,
     'location': 'Building B → Floor 1',
   };
-  final start = now.subtract(const Duration(minutes: 5));
+  final start = endInSeconds == null
+      ? now.subtract(const Duration(minutes: 5))
+      : now.add(Duration(seconds: endInSeconds)).subtract(const Duration(minutes: 15));
   return {
     'data': {
       'duty': {
@@ -171,6 +174,72 @@ void main() {
     expect(t.recent.map((v) => v.stateAt(now)), [VisitState.missed, VisitState.completed]);
   });
 
+  test('scan reminders: every 30 s in the last 2 minutes, until scanned', () async {
+    SharedPreferences.setMockInitialValues({});
+    await setupServiceLocator();
+    final p = DashboardProvider(sl(), sl());
+    final fired = <int>[];
+    final grace = <bool>[];
+    p.onScanAlert = (v, left, g) {
+      fired.add(left.inSeconds);
+      grace.add(g);
+    };
+
+    void openVisit(int secondsToEnd) {
+      final t = DateTime.now();
+      p.now = t;
+      p.today = TodayModel(
+        now: VisitModel(
+          id: 'v1',
+          checkpointName: 'Near Lift',
+          windowStart: t.subtract(const Duration(minutes: 10)),
+          windowEnd: t.add(Duration(seconds: secondsToEnd)),
+          acceptUntil: t.add(Duration(seconds: secondsToEnd + 120)),
+          outcome: 'due',
+        ),
+      );
+    }
+
+    openVisit(150); // more than 2 min left: quiet
+    p.checkScanAlert();
+    expect(fired, isEmpty);
+
+    openVisit(110); // 2:00 slot, only once
+    p.checkScanAlert();
+    p.checkScanAlert();
+    expect(fired.length, 1);
+
+    openVisit(80); // 1:30 slot
+    p.checkScanAlert();
+    expect(fired.length, 2);
+
+    openVisit(20); // 0:30 slot
+    p.checkScanAlert();
+    expect(fired.length, 3);
+
+    // Grace period (window over, scans accepted 2 more min): keeps beeping
+    openVisit(-5); // grace slot 0
+    p.checkScanAlert();
+    p.checkScanAlert();
+    expect(fired.length, 4);
+    openVisit(-40); // grace slot 1
+    p.checkScanAlert();
+    expect(fired.length, 5);
+    expect(grace, [false, false, false, true, true]);
+
+    openVisit(-130); // grace over (acceptUntil passed): quiet
+    p.checkScanAlert();
+    expect(fired.length, 5);
+
+    p.markScanned('v1', DateTime.now()); // scanned: no more reminders
+    openVisit(50);
+    p.checkScanAlert();
+    expect(fired.length, 5);
+
+    p.dispose();
+    await sl.reset();
+  });
+
   test('countdown format', () {
     expect(CountdownText.format(const Duration(minutes: 4, seconds: 12)), '04:12');
     expect(CountdownText.format(const Duration(seconds: 59)), '00:59');
@@ -257,6 +326,27 @@ void main() {
     expect(find.textContaining('Scanned · '), findsOneWidget);
     expect(find.byIcon(Icons.check_rounded), findsOneWidget);
     expect(find.text('Scan now'), findsNothing);
+
+    await sl.reset();
+  });
+
+  testWidgets('scan reminder toast counts down and goes away once scanned', (tester) async {
+    await _pumpDashboard(tester, todayJson(DateTime.now(), endInSeconds: 45));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final toast = find.textContaining('Scan Demo ckp 2 now! Closes in 00:4', findRichText: true);
+    expect(toast, findsOneWidget);
+    expect(find.text('Scan now'), findsNWidgets(2)); // card + toast button
+
+    // Scanned (or the next checkpoint took over): the toast closes
+    tester
+        .element(find.byType(CheckpointGrid))
+        .read<DashboardProvider>()
+        .markScanned('v-now', DateTime.now());
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(toast, findsNothing);
 
     await sl.reset();
   });

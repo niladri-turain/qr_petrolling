@@ -115,10 +115,48 @@ void main() {
     expect(find.text('YESTERDAY'), findsOneWidget);
     expect(find.text('Development Room'), findsOneWidget);
     expect(find.text('Building A → Ground Floor'), findsNWidgets(3));
-    expect(find.text('On time'), findsOneWidget);
-    expect(find.text('Late'), findsOneWidget);
-    expect(find.text('Missed'), findsOneWidget);
+    Finder inTiles(String t) =>
+        find.descendant(of: find.byType(HistoryTile), matching: find.text(t));
+    expect(inTiles('On time'), findsOneWidget);
+    expect(inTiles('Late'), findsOneWidget);
+    expect(inTiles('Missed'), findsOneWidget);
     expect(find.text('History'), findsOneWidget); // bottom tab
+
+    // Filter dropdown: All, On time, Late, Missed (in that order)
+    final dropdown = find.byKey(const Key('history-filter'));
+    expect(find.text('3 scans'), findsOneWidget);
+    Future<void> pick(String label) async {
+      await tester.tap(dropdown);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label).last);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.tap(dropdown);
+    await tester.pumpAndSettle();
+    final menuOrder = [
+      'All',
+      'On time',
+      'Late',
+      'Missed',
+    ].map((t) => tester.getTopLeft(find.text(t).last).dy).toList();
+    expect(menuOrder, [...menuOrder]..sort());
+    await tester.tap(find.text('Missed').last);
+    await tester.pumpAndSettle();
+    expect(find.byType(HistoryTile), findsOneWidget);
+    expect(inTiles('Missed'), findsOneWidget);
+    expect(find.text('1 scan'), findsOneWidget);
+
+    await pick('On time');
+    expect(find.byType(HistoryTile), findsOneWidget);
+    expect(inTiles('On time'), findsOneWidget);
+
+    await pick('Late');
+    expect(find.byType(HistoryTile), findsOneWidget);
+    expect(inTiles('Late'), findsOneWidget);
+
+    await pick('All');
+    expect(find.byType(HistoryTile), findsNWidgets(3));
   });
 
   testWidgets('empty history shows "No scan history found"', (tester) async {

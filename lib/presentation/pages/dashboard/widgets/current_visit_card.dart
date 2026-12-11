@@ -50,7 +50,7 @@ class CheckpointGrid extends StatelessWidget {
         children: [
           Expanded(
             child: current != null
-                ? CurrentVisitCard(visit: current!, scannedAt: scannedAt, onScan: onScan)
+                ? CurrentVisitCard(visit: current!, scannedAt: scannedAt, onScan: onScan, now: now)
                 : const _Cell(
                     child: _Placeholder(
                       icon: Icons.hourglass_empty_rounded,
@@ -87,12 +87,22 @@ class CurrentVisitCard extends StatelessWidget {
   final DateTime? scannedAt;
   final VoidCallback onScan;
 
-  const CurrentVisitCard({super.key, required this.visit, this.scannedAt, required this.onScan});
+  final DateTime? now;
+
+  const CurrentVisitCard({
+    super.key,
+    required this.visit,
+    this.scannedAt,
+    required this.onScan,
+    this.now,
+  });
 
   @override
   Widget build(BuildContext context) {
     final scanned = scannedAt != null;
-    final grace = !scanned && visit.inGrace;
+    final we = visit.windowEnd;
+    final pastEnd = now != null && we != null && now!.isAfter(we);
+    final grace = !scanned && (visit.inGrace || pastEnd);
     final end = grace ? visit.closesAt : visit.windowEnd;
 
     return _Cell(
@@ -124,7 +134,14 @@ class CurrentVisitCard extends StatelessWidget {
           const SizedBox(height: 4),
           if (scanned)
             _Status('Scanned · ${DateFormatter.time(scannedAt!)}', AppColors.successText)
-          else if (end != null)
+          else if (grace && end != null) ...[
+            _Status('Grace time', AppColors.warningText),
+            const SizedBox(height: 2),
+            Text(
+              'Scan before ${DateFormatter.time(end)}',
+              style: const TextStyle(fontSize: 12.5, color: AppColors.warningText),
+            ),
+          ] else if (end != null)
             _Status(
               visit.windowStart == null
                   ? 'Ends ${DateFormatter.time(end)}'

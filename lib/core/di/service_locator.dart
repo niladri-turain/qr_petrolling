@@ -15,6 +15,7 @@ import '../../providers/report_provider.dart';
 import '../../providers/scanner_provider.dart';
 import '../network/api_service.dart';
 import '../network/dio_client.dart';
+import '../services/alert_service.dart';
 import '../services/storage_service.dart';
 
 final GetIt sl = GetIt.instance;
@@ -26,6 +27,7 @@ Future<void> setupServiceLocator() async {
 
   // Core
   sl.registerLazySingleton<StorageService>(() => StorageService(sl()));
+  sl.registerLazySingleton<AlertService>(AlertService.new);
   sl.registerLazySingleton<Dio>(() => DioClient.create(sl()));
   sl.registerLazySingleton<ApiService>(() => ApiService(sl()));
 

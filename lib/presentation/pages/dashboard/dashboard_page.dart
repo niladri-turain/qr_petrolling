@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/di/service_locator.dart';
+import '../../../core/services/alert_service.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../../../data/models/checkpoint_model.dart';
@@ -11,6 +12,8 @@ import '../../../data/models/duty_model.dart';
 import '../../../data/models/scan_log_model.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/dashboard_provider.dart';
+import '../../widgets/countdown_text.dart';
+import '../../widgets/animated_qr_icon.dart';
 import '../../widgets/app_bottom_nav_bar.dart';
 import '../scanner/scanner_page.dart';
 import 'widgets/current_visit_card.dart';
@@ -37,13 +40,21 @@ class _DashboardView extends StatefulWidget {
 }
 
 class _DashboardViewState extends State<_DashboardView> {
+  DashboardProvider? _provider;
+
+  /// Visit the scan-reminder toast on screen is about (null = none).
+  String? _alertVisitId;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<DashboardProvider>().onReminder = (title, body) {
+      final p = _provider = context.read<DashboardProvider>();
+      p.addListener(_dropStaleAlert);
+      p.onReminder = (title, body) {
         if (mounted) _toast(title.isEmpty ? body : '$title · $body');
       };
+      p.onScanAlert = _scanAlert;
       _load();
     });
   }
@@ -59,6 +70,83 @@ class _DashboardViewState extends State<_DashboardView> {
       context,
     ).showSnackBar(const SnackBar(content: Text('Session expired. Please sign in again.')));
     Navigator.pushNamedAndRemoveUntil(context, AppRoutes.login, (_) => false);
+  }
+
+  /// Last 2 minutes of an unscanned window, and the whole grace period:
+  /// beep and a toast every 30 s. The toast counts down live and closes at
+  /// 0, then the dashboard refreshes so the next checkpoint shows.
+  void _scanAlert(VisitModel v, Duration left, bool grace) {
+    if (!mounted) return;
+    final p = context.read<DashboardProvider>();
+    final target = grace ? v.closesAt : v.windowEnd;
+    if (target == null) return;
+    sl<AlertService>().beep();
+    _alertVisitId = v.id;
+    final name = v.checkpointName ?? 'the checkpoint';
+    const white = TextStyle(fontWeight: FontWeight.w600, color: Colors.white);
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.warningText, // same colour for window and grace
+          // Stays until the countdown hits 0 (closed there) or the next alert.
+          duration: left + const Duration(seconds: 2),
+          content: Row(
+            children: [
+              Icon(
+                grace ? Icons.hourglass_bottom_rounded : Icons.alarm_rounded,
+                color: Colors.white,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (grace)
+                      const Text(
+                        'GRACE TIME',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.8,
+                          color: Colors.white,
+                        ),
+                      ),
+                    CountdownText(
+                      target: target,
+                      clockOffset: p.clockOffset,
+                      textAlign: TextAlign.start,
+                      prefix: grace
+                          ? 'Window is over. Scan $name in '
+                          : 'Scan $name now! Closes in ',
+                      suffix: grace ? ' or it will be missed.' : '',
+                      style: white,
+                      timeStyle: const TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                      onDone: () {
+                        if (_alertVisitId == v.id) _hideAlert();
+                        if (grace) p.onCountdownDone(); // load the next checkpoint
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              _ToastScanButton(
+                onTap: () {
+                  _hideAlert();
+                  _scan(v, p);
+                },
+              ),
+            ],
+          ),
+        ),
+      );
   }
 
   void _toast(String msg) {
@@ -95,6 +183,25 @@ class _DashboardViewState extends State<_DashboardView> {
       p.markScanned(v.id, result.scannedAt);
       p.load(); // pick up the server's updated progress / next visit
     }
+  }
+
+  @override
+  void dispose() {
+    _provider?.removeListener(_dropStaleAlert);
+    super.dispose();
+  }
+
+  /// The toast belongs to one visit: once it is scanned, closed or the next
+  /// checkpoint takes over, the toast goes away.
+  void _dropStaleAlert() {
+    final id = _alertVisitId;
+    if (id == null || !mounted) return;
+    if (_provider?.currentVisit?.id != id) _hideAlert();
+  }
+
+  void _hideAlert() {
+    _alertVisitId = null;
+    if (mounted) ScaffoldMessenger.of(context).hideCurrentSnackBar();
   }
 
   @override
@@ -252,6 +359,33 @@ class _EmptyState extends StatelessWidget {
           const SizedBox(height: 16),
           OutlinedButton(onPressed: onRetry, child: const Text('Refresh')),
         ],
+      ),
+    );
+  }
+}
+
+/// Same look as the checkpoint card's button: navy, animated QR, "Scan now".
+class _ToastScanButton extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _ToastScanButton({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return FilledButton(
+      onPressed: onTap,
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        minimumSize: Size.zero,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+      ),
+      child: const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [AnimatedQrIcon(size: 24), SizedBox(width: 8), Text('Scan now')],
       ),
     );
   }

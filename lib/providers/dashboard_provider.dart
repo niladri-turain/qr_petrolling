@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import '../core/services/storage_service.dart';
 import '../data/models/duty_model.dart';
 import '../data/models/guard_model.dart';
@@ -23,6 +25,17 @@ class DashboardProvider extends BaseProvider {
   Duration _clockOffset = Duration.zero;
 
   Timer? _ticker;
+
+  /// Scan reminders: from [scanAlertLead] before the window ends, every
+  /// [scanAlertEvery] (2:00, 1:30, 1:00, 0:30) while the visit is unscanned.
+  static const scanAlertLead = Duration(minutes: 2);
+  static const scanAlertEvery = Duration(seconds: 30);
+  Timer? _alertTimer;
+  final Set<String> _alerted = {};
+
+  /// Called for each reminder with the visit, the time left until scans stop
+  /// being accepted, and whether the grace period is running.
+  void Function(VisitModel visit, Duration left, bool grace)? onScanAlert;
   Timer? _reminderTimer;
   DateTime? _lastAutoRefresh;
   bool _loaded = false;
@@ -100,6 +113,7 @@ class DashboardProvider extends BaseProvider {
     _lastAutoRefresh = now;
     notifyListeners();
     _ticker ??= Timer.periodic(const Duration(seconds: 15), (_) => _tick());
+    _alertTimer ??= Timer.periodic(const Duration(seconds: 1), (_) => checkScanAlert());
   }
 
   void _tick() {
@@ -133,8 +147,34 @@ class DashboardProvider extends BaseProvider {
     _reminderTimer = Timer(wait, () => onReminder?.call(r.title, r.body));
   }
 
+  /// Fires [onScanAlert] once per 30 s slot while the open visit is
+  /// unscanned: in the last 2 minutes of the window, then all through the
+  /// grace period (window end -> acceptUntil).
+  @visibleForTesting
+  void checkScanAlert() {
+    final v = currentVisit;
+    final end = v?.windowEnd;
+    if (v == null || end == null) return;
+    final t = _clock();
+    final every = scanAlertEvery.inSeconds;
+
+    if (t.isBefore(end)) {
+      final left = end.difference(t);
+      if (left > scanAlertLead) return;
+      final slot = (scanAlertLead - left).inSeconds ~/ every;
+      if (_alerted.add('${v.id}#w$slot')) onScanAlert?.call(v, left, false);
+      return;
+    }
+
+    final closes = v.closesAt;
+    if (closes == null || !t.isBefore(closes)) return; // grace over
+    final slot = t.difference(end).inSeconds ~/ every; // 0 at grace start
+    if (_alerted.add('${v.id}#g$slot')) onScanAlert?.call(v, closes.difference(t), true);
+  }
+
   @override
   void dispose() {
+    _alertTimer?.cancel();
     _ticker?.cancel();
     _reminderTimer?.cancel();
     super.dispose();

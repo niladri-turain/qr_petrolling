@@ -83,7 +83,8 @@ class _HistoryViewState extends State<_HistoryView> {
   @override
   Widget build(BuildContext context) {
     final p = context.watch<HistoryProvider>();
-    final rows = _rows(p.items);
+    final visible = p.visibleItems;
+    final rows = _rows(visible);
     final accepted = p.items.where((s) => s.accepted).length;
     final rejected = p.items.length - accepted;
 
@@ -125,6 +126,50 @@ class _HistoryViewState extends State<_HistoryView> {
                     SliverToBoxAdapter(
                       child: _ErrorBanner(message: p.error!, onRetry: _load),
                     ),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '${visible.length} ${visible.length == 1 ? 'scan' : 'scans'}',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                          _FilterDropdown(value: p.filter, onChanged: p.setFilter),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (visible.isEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(32, 48, 32, 8),
+                        child: Column(
+                          children: [
+                            const Icon(
+                              Icons.filter_alt_off_rounded,
+                              size: 40,
+                              color: AppColors.textHint,
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              'No ${p.filter.label.toLowerCase()} scans',
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
                     sliver: SliverList.builder(
@@ -148,6 +193,9 @@ class _HistoryViewState extends State<_HistoryView> {
                                 dimension: 22,
                                 child: CircularProgressIndicator(strokeWidth: 2),
                               )
+                            : p.hasMore && p.filter != HistoryFilter.all
+                            // A filtered list may be too short to scroll for more.
+                            ? TextButton(onPressed: p.loadMore, child: const Text('Load more'))
                             : p.hasMore
                             ? const SizedBox(height: 22)
                             : const Text(
@@ -355,6 +403,71 @@ class _ErrorBanner extends StatelessWidget {
             child: const Text('Retry', style: TextStyle(fontWeight: FontWeight.w700)),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// "All / On time / Late / Missed" dropdown for the history list.
+class _FilterDropdown extends StatelessWidget {
+  final HistoryFilter value;
+  final ValueChanged<HistoryFilter> onChanged;
+
+  const _FilterDropdown({required this.value, required this.onChanged});
+
+  static Color _dot(HistoryFilter f) => switch (f) {
+    HistoryFilter.all => AppColors.primary,
+    HistoryFilter.onTime => AppColors.success,
+    HistoryFilter.late => AppColors.warning,
+    HistoryFilter.missed => AppColors.error,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 40,
+      padding: const EdgeInsets.only(left: 12, right: 6),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<HistoryFilter>(
+          key: const Key('history-filter'),
+          value: value,
+          borderRadius: BorderRadius.circular(12),
+          dropdownColor: AppColors.surface,
+          icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.textSecondary),
+          onChanged: (f) {
+            if (f != null) onChanged(f);
+          },
+          items: [
+            for (final f in HistoryFilter.values)
+              DropdownMenuItem(
+                value: f,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(color: _dot(f), shape: BoxShape.circle),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      f.label,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

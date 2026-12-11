@@ -8,6 +8,7 @@ class CountdownText extends StatefulWidget {
   final DateTime target;
   final Duration clockOffset;
   final String prefix;
+  final String suffix;
   final TextStyle? style;
   final TextStyle? timeStyle;
   final TextAlign textAlign;
@@ -20,6 +21,7 @@ class CountdownText extends StatefulWidget {
     required this.target,
     this.clockOffset = Duration.zero,
     this.prefix = '',
+    this.suffix = '',
     this.style,
     this.timeStyle,
     this.textAlign = TextAlign.center,
@@ -77,7 +79,10 @@ class _CountdownTextState extends State<CountdownText> {
     return Text.rich(
       TextSpan(
         text: widget.prefix,
-        children: [TextSpan(text: CountdownText.format(_left), style: widget.timeStyle)],
+        children: [
+          TextSpan(text: CountdownText.format(_left), style: widget.timeStyle),
+          if (widget.suffix.isNotEmpty) TextSpan(text: widget.suffix),
+        ],
       ),
       style: widget.style,
       textAlign: widget.textAlign,

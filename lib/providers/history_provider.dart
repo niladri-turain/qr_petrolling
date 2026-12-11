@@ -2,6 +2,25 @@ import '../data/models/scan_history_model.dart';
 import '../data/repositories/duty_repository.dart';
 import 'base_provider.dart';
 
+/// History list filter, in dropdown order.
+enum HistoryFilter {
+  all('All'),
+  onTime('On time'),
+  late('Late'),
+  missed('Missed');
+
+  final String label;
+
+  const HistoryFilter(this.label);
+
+  bool matches(ScanHistoryModel s) => switch (this) {
+    HistoryFilter.all => true,
+    HistoryFilter.onTime => s.accepted && !s.late,
+    HistoryFilter.late => s.accepted && s.late,
+    HistoryFilter.missed => !s.accepted,
+  };
+}
+
 /// Scan history (GET guard/history), loaded page by page.
 class HistoryProvider extends BaseProvider {
   final DutyRepository _repo;
@@ -15,6 +34,18 @@ class HistoryProvider extends BaseProvider {
   int _total = 0;
   bool _loaded = false;
   bool _loadingMore = false;
+
+  HistoryFilter filter = HistoryFilter.all;
+
+  /// Loaded scans that match [filter].
+  List<ScanHistoryModel> get visibleItems =>
+      filter == HistoryFilter.all ? items : items.where(filter.matches).toList();
+
+  void setFilter(HistoryFilter f) {
+    if (f == filter) return;
+    filter = f;
+    notifyListeners();
+  }
 
   bool get hasLoaded => _loaded;
   bool get loadingMore => _loadingMore;
