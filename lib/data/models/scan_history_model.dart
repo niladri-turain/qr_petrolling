@@ -35,21 +35,6 @@ class ScanHistoryModel {
   bool get accepted => result == 'accepted';
   bool get late => completionStatus == 'late';
 
-  /// Readable reason for a rejected scan.
-  String get rejectReason => switch (errorCode) {
-    'QR_UNKNOWN' => 'Unknown QR code',
-    'QR_MISMATCH' => 'Wrong checkpoint QR',
-    'WINDOW_CLOSED' || 'VISIT_CLOSED' => 'Window closed',
-    'DUPLICATE' || 'ALREADY_SCANNED' => 'Already scanned',
-    null || '' => 'Rejected',
-    final c =>
-      c
-          .toLowerCase()
-          .split('_')
-          .map((w) => w.isEmpty ? w : '${w[0].toUpperCase()}${w.substring(1)}')
-          .join(' '),
-  };
-
   factory ScanHistoryModel.fromJson(Map<String, dynamic> j) {
     final c = j['checkpoint'] as Map<String, dynamic>?;
     return ScanHistoryModel(

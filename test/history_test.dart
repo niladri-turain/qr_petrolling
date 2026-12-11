@@ -109,7 +109,7 @@ void main() {
 
     expect(find.text('Scan History'), findsOneWidget);
     expect(find.text('2 accepted'), findsOneWidget);
-    expect(find.text('1 rejected'), findsOneWidget);
+    expect(find.text('1 missed'), findsOneWidget);
     expect(find.byType(HistoryTile), findsNWidgets(3));
     expect(find.text('TODAY'), findsOneWidget);
     expect(find.text('YESTERDAY'), findsOneWidget);
@@ -117,7 +117,7 @@ void main() {
     expect(find.text('Building A → Ground Floor'), findsNWidgets(3));
     expect(find.text('On time'), findsOneWidget);
     expect(find.text('Late'), findsOneWidget);
-    expect(find.text('Unknown QR code'), findsOneWidget);
+    expect(find.text('Missed'), findsOneWidget);
     expect(find.text('History'), findsOneWidget); // bottom tab
   });
 

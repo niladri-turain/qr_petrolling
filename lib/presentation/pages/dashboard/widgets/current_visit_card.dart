@@ -110,7 +110,9 @@ class CurrentVisitCard extends StatelessWidget {
             _Status('Scanned · ${DateFormatter.time(scannedAt!)}', AppColors.successText)
           else if (end != null)
             _Status(
-              'Ends ${DateFormatter.time(end)}',
+              visit.windowStart == null
+                  ? 'Ends ${DateFormatter.time(end)}'
+                  : DateFormatter.compactRange(visit.windowStart!, end),
               grace ? AppColors.warningText : AppColors.successText,
             ),
           if (!scanned) ...[
@@ -167,7 +169,13 @@ class UpcomingVisitCard extends StatelessWidget {
           const SizedBox(height: 14),
           _Title(revealed ? visit.checkpointName! : 'Locked checkpoint'),
           const SizedBox(height: 4),
-          if (start != null) _Status('Opens ${DateFormatter.time(start)}', AppColors.textHint),
+          if (start != null)
+            _Status(
+              visit.windowEnd == null
+                  ? 'Opens ${DateFormatter.time(start)}'
+                  : DateFormatter.compactRange(start, visit.windowEnd!),
+              AppColors.textHint,
+            ),
           const Spacer(),
           const SizedBox(height: 14),
           if (start != null)

@@ -13,7 +13,7 @@ class HistoryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (Color fg, Color bg, IconData icon, String label) = !scan.accepted
-        ? (AppColors.error, AppColors.errorBg, Icons.close_rounded, scan.rejectReason)
+        ? (AppColors.error, AppColors.errorBg, Icons.close_rounded, 'Missed')
         : scan.late
         ? (AppColors.warningText, AppColors.warningBg, Icons.schedule_rounded, 'Late')
         : (AppColors.successText, AppColors.successBg, Icons.check_rounded, 'On time');

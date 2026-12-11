@@ -203,11 +203,12 @@ void main() {
     expect(find.text('Profile'), findsOneWidget); // bottom bar: Home, Report, Profile
     expect(find.text('Demo ckp 2'), findsOneWidget);
     final t = TodayModel.fromJson(body);
-    expect(find.text('Ends ${DateFormatter.time(t.now!.windowEnd!)}'), findsOneWidget);
+    // start–end time of the open window
     expect(
-      find.descendant(of: find.byType(CurrentVisitCard), matching: find.textContaining(' – ')),
-      findsNothing,
-    ); // only the end time, no start–end range
+      find.text(DateFormatter.compactRange(t.now!.windowStart!, t.now!.windowEnd!)),
+      findsOneWidget,
+    );
+    expect(find.text('Remaining'), findsNothing);
     expect(find.text('Locked checkpoint'), findsOneWidget);
 
     // recent list is gone

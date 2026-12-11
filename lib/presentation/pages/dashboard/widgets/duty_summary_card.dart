@@ -75,7 +75,6 @@ class DutySummaryCard extends StatelessWidget {
               _MiniStat(label: 'On time', value: p.completedOnTime, color: AppColors.accent),
               _MiniStat(label: 'Late', value: p.completedLate, color: AppColors.warning),
               _MiniStat(label: 'Missed', value: p.missed, color: const Color(0xFFF87171)),
-              _MiniStat(label: 'Remaining', value: p.open, color: AppColors.textOnPrimarySoft),
             ],
           ),
         ],

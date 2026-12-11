@@ -209,7 +209,7 @@ class _Header extends StatelessWidget {
                 _CountChip(
                   icon: Icons.cancel_rounded,
                   color: const Color(0xFFF87171),
-                  text: '$rejected rejected',
+                  text: '$rejected missed',
                 ),
               ],
             ),

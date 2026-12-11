@@ -76,10 +76,10 @@ void main() {
     await setupServiceLocator();
     final server = _FakeAuthServer();
     sl<Dio>().httpClientAdapter = server;
-    await tester.pumpWidget(const QrPetrollingApp());
+    await tester.pumpWidget(const QrPatrollingApp());
 
     // Splash
-    expect(find.text('QR Petrolling'), findsOneWidget);
+    expect(find.text('QR Patrolling'), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
     await tester.pump(const Duration(seconds: 1));
 
