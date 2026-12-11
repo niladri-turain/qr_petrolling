@@ -13,6 +13,7 @@ import 'package:qr_petrolling/presentation/pages/dashboard/dashboard_page.dart';
 import 'package:qr_petrolling/core/utils/date_formatter.dart';
 import 'package:qr_petrolling/presentation/pages/dashboard/widgets/current_visit_card.dart';
 import 'package:qr_petrolling/presentation/pages/scanner/scanner_page.dart';
+import 'package:qr_petrolling/presentation/widgets/countdown_text.dart';
 import 'package:qr_petrolling/providers/auth_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -170,6 +171,13 @@ void main() {
     expect(t.recent.map((v) => v.stateAt(now)), [VisitState.missed, VisitState.completed]);
   });
 
+  test('countdown format', () {
+    expect(CountdownText.format(const Duration(minutes: 4, seconds: 12)), '04:12');
+    expect(CountdownText.format(const Duration(seconds: 59)), '00:59');
+    expect(CountdownText.format(const Duration(hours: 1, minutes: 5, seconds: 9)), '1:05:09');
+    expect(CountdownText.format(const Duration(seconds: -3)), '00:00');
+  });
+
   test('visit state follows the clock', () {
     final now = DateTime(2026, 12, 10, 16, 5);
     VisitModel v(int startMin, String outcome, {bool hidden = false}) => VisitModel(
@@ -209,6 +217,11 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Remaining'), findsNothing);
+
+    // Live timer only on the locked card; the current card has no "Ends in"
+    expect(find.textContaining('Ends in ', findRichText: true), findsNothing);
+    expect(find.textContaining('Unlocks in ', findRichText: true), findsOneWidget);
+    expect(find.byType(AnimatedLock), findsOneWidget);
     expect(find.text('Locked checkpoint'), findsOneWidget);
 
     // recent list is gone

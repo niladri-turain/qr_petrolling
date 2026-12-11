@@ -75,6 +75,17 @@ class DashboardProvider extends BaseProvider {
 
   DateTime _clock() => DateTime.now().add(_clockOffset);
 
+  /// Device clock -> server clock correction (for live countdowns).
+  Duration get clockOffset => _clockOffset;
+
+  /// A countdown on screen hit zero: refresh right away so the next
+  /// checkpoint unlocks without waiting for the 15 s tick.
+  void onCountdownDone() {
+    now = _clock();
+    notifyListeners();
+    if (!isLoading) load();
+  }
+
   Future<void> load() async {
     user = _storage.guard;
     final t = await run(_repo.getToday);

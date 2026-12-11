@@ -1,9 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../../../data/models/duty_model.dart';
 import '../../../widgets/animated_qr_icon.dart';
+import '../../../widgets/countdown_text.dart';
 
 /// Current and upcoming checkpoints side by side (2-column grid).
 class CheckpointGrid extends StatelessWidget {
@@ -16,6 +19,12 @@ class CheckpointGrid extends StatelessWidget {
   final VoidCallback onScan;
   final String emptyText;
 
+  /// Device -> server clock correction for the live timers.
+  final Duration clockOffset;
+
+  /// A timer reached zero (refresh to unlock the next checkpoint).
+  final VoidCallback? onTimerDone;
+
   const CheckpointGrid({
     super.key,
     this.current,
@@ -24,6 +33,8 @@ class CheckpointGrid extends StatelessWidget {
     required this.now,
     required this.onScan,
     required this.emptyText,
+    this.clockOffset = Duration.zero,
+    this.onTimerDone,
   });
 
   @override
@@ -50,7 +61,12 @@ class CheckpointGrid extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: upcoming != null
-                ? UpcomingVisitCard(visit: upcoming!, now: now)
+                ? UpcomingVisitCard(
+                    visit: upcoming!,
+                    now: now,
+                    clockOffset: clockOffset,
+                    onTimerDone: onTimerDone,
+                  )
                 : const _Cell(
                     child: _Placeholder(
                       icon: Icons.flag_outlined,
@@ -100,7 +116,7 @@ class CurrentVisitCard extends StatelessWidget {
             const SizedBox(height: 3),
             Text(
               visit.locationText!,
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
             ),
@@ -146,12 +162,21 @@ class CurrentVisitCard extends StatelessWidget {
   }
 }
 
-/// The next checkpoint: hidden until its window opens.
+/// The next checkpoint: hidden until its window opens. A swinging lock in
+/// the middle and a live timer counting down to the unlock.
 class UpcomingVisitCard extends StatelessWidget {
   final VisitModel visit;
   final DateTime now;
+  final Duration clockOffset;
+  final VoidCallback? onTimerDone;
 
-  const UpcomingVisitCard({super.key, required this.visit, required this.now});
+  const UpcomingVisitCard({
+    super.key,
+    required this.visit,
+    required this.now,
+    this.clockOffset = Duration.zero,
+    this.onTimerDone,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -160,43 +185,138 @@ class UpcomingVisitCard extends StatelessWidget {
 
     return _Cell(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _TopRow(
-            icon: Icons.lock_rounded,
-            trailing: Icon(Icons.schedule_rounded, size: 20, color: AppColors.pendingRing),
-          ),
-          const SizedBox(height: 14),
-          _Title(revealed ? visit.checkpointName! : 'Locked checkpoint'),
           const SizedBox(height: 4),
-          if (start != null)
-            _Status(
+          const AnimatedLock(),
+          const SizedBox(height: 12),
+          Text(
+            revealed ? visit.checkpointName! : 'Locked checkpoint',
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          if (start != null) ...[
+            const SizedBox(height: 4),
+            Text(
               visit.windowEnd == null
                   ? 'Opens ${DateFormatter.time(start)}'
                   : DateFormatter.compactRange(start, visit.windowEnd!),
-              AppColors.textHint,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textHint,
+              ),
             ),
+          ],
           const Spacer(),
           const SizedBox(height: 14),
           if (start != null)
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 13),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
               decoration: BoxDecoration(
                 color: AppColors.iconTileBg,
                 borderRadius: BorderRadius.circular(12),
               ),
-              alignment: Alignment.center,
-              child: Text(
-                'in ${DateFormatter.countdown(start.difference(now))}',
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
+              child: CountdownText(
+                target: start,
+                clockOffset: clockOffset,
+                prefix: 'Unlocks in ',
+                onDone: onTimerDone,
+                style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                timeStyle: const TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary,
+                  fontFeatures: [FontFeature.tabularFigures()],
                 ),
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Lock that gently swings, with soft rings rippling out behind it.
+class AnimatedLock extends StatefulWidget {
+  final double size;
+
+  const AnimatedLock({super.key, this.size = 76});
+
+  @override
+  State<AnimatedLock> createState() => _AnimatedLockState();
+}
+
+class _AnimatedLockState extends State<AnimatedLock> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2400),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = widget.size;
+    final core = size * 0.68;
+    return RepaintBoundary(
+      child: SizedBox.square(
+        dimension: size,
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (_, _) {
+            final t = _c.value;
+            // Two rings, half a cycle apart, growing and fading out.
+            Widget ring(double phase) {
+              final p = (t + phase) % 1.0;
+              return Container(
+                width: core + (size - core) * p,
+                height: core + (size - core) * p,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: AppColors.pendingRing.withValues(alpha: (1 - p) * 0.7),
+                    width: 2,
+                  ),
+                ),
+              );
+            }
+
+            // Swing during the first 40% of the loop, then rest.
+            final swing = t < 0.4 ? math.sin(t / 0.4 * math.pi * 3) * (1 - t / 0.4) * 0.22 : 0.0;
+            return Stack(
+              alignment: Alignment.center,
+              children: [
+                ring(0),
+                ring(0.5),
+                Container(
+                  width: core,
+                  height: core,
+                  decoration: const BoxDecoration(
+                    color: AppColors.iconTileBg,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Transform.rotate(
+                    angle: swing,
+                    alignment: const Alignment(0, -0.6),
+                    child: Icon(Icons.lock_rounded, size: core * 0.5, color: AppColors.primary),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

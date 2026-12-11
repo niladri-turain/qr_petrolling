@@ -147,6 +147,8 @@ class _DashboardViewState extends State<_DashboardView> {
                       upcoming: next,
                       now: p.now,
                       onScan: () => _scan(current, p),
+                      clockOffset: p.clockOffset,
+                      onTimerDone: p.onCountdownDone,
                       emptyText: duty.isUpcoming
                           ? 'Your duty has not started yet'
                           : 'No more checkpoints today',
