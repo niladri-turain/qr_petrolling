@@ -2,7 +2,7 @@
 class ApiEndpoints {
   ApiEndpoints._();
 
-  static const String baseUrl = 'http://192.168.0.240:4000/api/v1/';
+  static const String baseUrl = 'https://qrpetrollingb.smscannon.in/api/v1/';
 
   // Auth
   static const String requestOtp = 'guard/auth/otp/request'; // also used to resend
