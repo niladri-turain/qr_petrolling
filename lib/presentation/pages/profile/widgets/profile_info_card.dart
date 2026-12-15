@@ -8,7 +8,10 @@ class ProfileInfoItem {
   final String label;
   final String value;
 
-  const ProfileInfoItem({required this.icon, required this.label, required this.value});
+  /// Makes the row tappable and shows a chevron.
+  final VoidCallback? onTap;
+
+  const ProfileInfoItem({required this.icon, required this.label, required this.value, this.onTap});
 }
 
 /// White card with a title and a list of [ProfileInfoItem] rows.
@@ -38,6 +41,7 @@ class ProfileInfoCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: AppColors.border),
           ),
+          clipBehavior: Clip.antiAlias,
           child: Column(
             children: [
               for (var i = 0; i < items.length; i++) ...[
@@ -59,7 +63,7 @@ class _InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    final row = Padding(
       padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
       child: Row(
         children: [
@@ -90,8 +94,15 @@ class _InfoRow extends StatelessWidget {
               ],
             ),
           ),
+          if (item.onTap != null)
+            const Icon(Icons.chevron_right_rounded, color: AppColors.textHint),
         ],
       ),
+    );
+    if (item.onTap == null) return row;
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(onTap: item.onTap, child: row),
     );
   }
 }

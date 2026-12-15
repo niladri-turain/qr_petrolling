@@ -3,14 +3,17 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_language.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/routes/app_routes.dart';
+import '../../../core/services/storage_service.dart';
 import '../../../data/models/guard_model.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/profile_provider.dart';
 import '../../widgets/app_bottom_nav_bar.dart';
 import '../../widgets/logout_button.dart';
+import 'widgets/language_dialog.dart';
 import 'widgets/profile_header.dart';
 import 'widgets/profile_info_card.dart';
 
@@ -34,6 +37,8 @@ class _ProfileView extends StatefulWidget {
 }
 
 class _ProfileViewState extends State<_ProfileView> {
+  AppLanguage _language = sl<StorageService>().language;
+
   @override
   void initState() {
     super.initState();
@@ -62,6 +67,22 @@ class _ProfileViewState extends State<_ProfileView> {
   }
 
   static String _orDash(String? v) => (v == null || v.trim().isEmpty) ? '—' : v.trim();
+
+  Future<void> _selectLanguage() async {
+    final picked = await showLanguageDialog(context, _language);
+    if (picked == null || !mounted) return;
+    setState(() => _language = picked);
+    sl<StorageService>().saveLanguage(picked);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 2),
+          content: Text('${picked.label} language selected'),
+        ),
+      );
+  }
 
   Future<void> _confirmLogout() async {
     final yes = await showDialog<bool>(
@@ -129,6 +150,18 @@ class _ProfileViewState extends State<_ProfileView> {
                             const SizedBox(height: 16),
                           ],
                           ProfileInfoCard(title: 'Personal details', items: _items(g)),
+                          const SizedBox(height: 24),
+                          ProfileInfoCard(
+                            title: 'Preferences',
+                            items: [
+                              ProfileInfoItem(
+                                icon: Icons.translate_rounded,
+                                label: 'Select language',
+                                value: _language.label,
+                                onTap: _selectLanguage,
+                              ),
+                            ],
+                          ),
                           const SizedBox(height: 28),
                           LogoutButton(isLoading: loggingOut, onPressed: _confirmLogout),
                         ],

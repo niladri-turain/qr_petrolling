@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:qr_petrolling/core/constants/app_language.dart';
 import 'package:qr_petrolling/core/di/service_locator.dart';
 import 'package:qr_petrolling/core/routes/route_generator.dart';
 import 'package:qr_petrolling/core/services/storage_service.dart';
@@ -114,6 +115,41 @@ void main() {
     expect(find.text('Security Guard · BP002'), findsOneWidget);
     expect(find.text('+91 98765 43210'), findsOneWidget);
     expect(find.text('guard@example.com'), findsOneWidget);
+
+    // Language: English by default; picking one closes the popup and shows a toast
+    Future<void> openLanguages() async {
+      await tester.ensureVisible(find.text('Select language'));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Select language'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    Future<void> settle() async {
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+    }
+
+    expect(find.text('English'), findsOneWidget);
+    await openLanguages();
+    expect(find.byType(Dialog), findsOneWidget);
+    for (final code in ['en', 'bn', 'hi']) {
+      expect(find.byKey(Key('language-$code')), findsOneWidget);
+    }
+    await tester.tap(find.byKey(const Key('language-bn')));
+    await settle();
+    expect(find.byType(Dialog), findsNothing);
+    expect(find.text('Bengali language selected'), findsOneWidget);
+    expect(find.text('Bengali'), findsOneWidget);
+    expect(storage.language, AppLanguage.bengali);
+
+    await openLanguages();
+    await tester.tap(find.byKey(const Key('language-hi')));
+    await settle();
+    expect(find.text('Hindi language selected'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await settle();
 
     // Bottom bar: Home returns to the dashboard; the avatar opens Profile again
     await tester.tap(find.text('Home'));

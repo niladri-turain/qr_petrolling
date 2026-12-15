@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../data/models/auth_session_model.dart';
 import '../../data/models/guard_model.dart';
 import '../../data/models/otp_challenge_model.dart';
+import '../constants/app_language.dart';
 import '../constants/storage_keys.dart';
 
 /// Local key-value storage: OTP challenge, token and the signed-in guard.
@@ -46,6 +47,11 @@ class StorageService {
   /// Updates the cached guard (e.g. after GET guard/me).
   Future<void> saveGuard(GuardModel g) =>
       _prefs.setString(StorageKeys.guard, jsonEncode(g.toJson()));
+
+  // ---- Language (kept after logout) ----
+  AppLanguage get language => AppLanguage.fromCode(_prefs.getString(StorageKeys.language));
+
+  Future<void> saveLanguage(AppLanguage l) => _prefs.setString(StorageKeys.language, l.code);
 
   Future<void> clear() async {
     await _prefs.remove(StorageKeys.accessToken);
