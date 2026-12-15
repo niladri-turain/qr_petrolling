@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import '../core/constants/app_constants.dart';
-import '../data/models/user_model.dart';
+import '../data/models/guard_model.dart';
+import '../data/models/otp_challenge_model.dart';
 import '../data/repositories/auth_repository.dart';
 import 'base_provider.dart';
 
@@ -10,40 +10,47 @@ class AuthProvider extends BaseProvider {
 
   AuthProvider(this._repo);
 
-  UserModel? user;
-  String mobile = '';
+  OtpChallengeModel? challenge;
+  GuardModel? get guard => _repo.guard;
+  String get mobile => challenge?.mobile ?? '';
 
-  // OTP resend countdown
+  // Resend countdown (driven by challenge.resendAvailableAt)
   Timer? _timer;
   int secondsLeft = 0;
   bool get canResend => secondsLeft == 0;
 
   bool get isLoggedIn => _repo.isLoggedIn;
 
-  Future<bool> sendOtp(String number) async {
-    mobile = number;
-    final ok = await run(() => _repo.sendOtp(number).then((_) => true));
-    if (ok == true) startTimer();
-    return ok == true;
+  /// Step 1: request an OTP. Returns true when the challenge is stored.
+  Future<bool> requestOtp(String number) async {
+    final c = await run(() => _repo.requestOtp(number));
+    if (c == null) return false;
+    challenge = c;
+    _startTimer();
+    return true;
   }
 
-  Future<void> resendOtp() async {
-    if (!canResend) return;
-    final ok = await run(() => _repo.resendOtp(mobile).then((_) => true));
-    if (ok == true) startTimer();
+  Future<bool> resendOtp() async {
+    if (!canResend || mobile.isEmpty) return false;
+    return requestOtp(mobile);
   }
 
+  /// Step 2: verify the code. Token and guard are saved by the repository.
   Future<bool> verifyOtp(String otp) async {
-    user = await run(() => _repo.verifyOtp(mobile, otp));
-    return user != null;
+    final session = await run(() => _repo.verifyOtp(otp));
+    if (session == null) return false;
+    _timer?.cancel();
+    challenge = null;
+    return true;
   }
 
-  void startTimer() {
+  void _startTimer() {
     _timer?.cancel();
-    secondsLeft = AppConstants.otpResendSeconds;
+    secondsLeft = challenge?.resendWaitSeconds ?? 0;
     notifyListeners();
+    if (secondsLeft == 0) return;
     _timer = Timer.periodic(const Duration(seconds: 1), (t) {
-      secondsLeft--;
+      secondsLeft = challenge?.resendWaitSeconds ?? 0;
       if (secondsLeft <= 0) {
         secondsLeft = 0;
         t.cancel();
@@ -52,7 +59,11 @@ class AuthProvider extends BaseProvider {
     });
   }
 
-  Future<void> logout() => _repo.logout();
+  Future<void> logout() async {
+    _timer?.cancel();
+    challenge = null;
+    await run(_repo.logout);
+  }
 
   @override
   void dispose() {

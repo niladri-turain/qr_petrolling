@@ -1,10 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 
 import '../constants/app_constants.dart';
 import '../services/storage_service.dart';
 import 'api_endpoints.dart';
+import 'interceptors/api_logger_interceptor.dart';
 import 'interceptors/auth_interceptor.dart';
 
 /// Builds the single configured [Dio] instance.
@@ -22,9 +22,8 @@ class DioClient {
     );
 
     dio.interceptors.add(AuthInterceptor(storage));
-    if (kDebugMode) {
-      dio.interceptors.add(PrettyDioLogger(requestBody: true, responseBody: true));
-    }
+    // Debug only: prints URL, headers, body, response and errors of every call.
+    if (kDebugMode) dio.interceptors.add(ApiLoggerInterceptor());
     return dio;
   }
 }

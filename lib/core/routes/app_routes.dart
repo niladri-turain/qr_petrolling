@@ -8,5 +8,7 @@ class AppRoutes {
   static const String dashboard = '/dashboard';
   static const String scanner = '/scanner';
   static const String scanSuccess = '/scan-success';
+  static const String history = '/history';
   static const String report = '/report';
+  static const String profile = '/profile';
 }

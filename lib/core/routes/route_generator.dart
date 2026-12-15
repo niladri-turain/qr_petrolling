@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../data/models/checkpoint_model.dart';
 import '../../data/models/scan_log_model.dart';
+import '../../presentation/pages/history/history_page.dart';
 import '../../presentation/pages/auth/login_page.dart';
 import '../../presentation/pages/auth/otp_page.dart';
 import '../../presentation/pages/dashboard/dashboard_page.dart';
+import '../../presentation/pages/profile/profile_page.dart';
 import '../../presentation/pages/report/report_page.dart';
 import '../../presentation/pages/scanner/scan_success_page.dart';
 import '../../presentation/pages/scanner/scanner_page.dart';
@@ -29,18 +31,20 @@ class RouteGenerator {
         return _page(const DashboardPage(), settings);
       case AppRoutes.scanner:
         // args: ScannerArgs (or just a CheckpointModel)
-        final scan = args is ScannerArgs
-            ? args
-            : ScannerArgs(checkpoint: args as CheckpointModel?);
+        final scan = args is ScannerArgs ? args : ScannerArgs(checkpoint: args as CheckpointModel?);
         return _page(
-          ScannerPage(checkpoint: scan.checkpoint, location: scan.location),
+          ScannerPage(checkpoint: scan.checkpoint, location: scan.location, visitId: scan.visitId),
           settings,
         );
       case AppRoutes.scanSuccess:
         // args: the saved scan log (ScanLogModel)
         return _page(ScanSuccessPage(log: args as ScanLogModel?), settings);
+      case AppRoutes.history:
+        return _page(const HistoryPage(), settings);
       case AppRoutes.report:
         return _page(const ReportPage(), settings);
+      case AppRoutes.profile:
+        return _page(const ProfilePage(), settings);
       default:
         return _page(
           Scaffold(body: Center(child: Text('No route for ${settings.name}'))),

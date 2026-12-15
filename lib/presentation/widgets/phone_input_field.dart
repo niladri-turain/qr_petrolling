@@ -43,7 +43,10 @@ class _PhoneInputFieldState extends State<PhoneInputField> {
   /// Live validation: rebuild only when valid/invalid actually flips.
   void _onTextChanged() {
     final valid = Validators.isValidMobile(widget.controller.text);
-    if (valid != _isValid) setState(() => _isValid = valid);
+    if (valid == _isValid) return;
+    setState(() => _isValid = valid);
+    // Number complete and valid: put the keyboard away.
+    if (valid) FocusManager.instance.primaryFocus?.unfocus();
   }
 
   @override

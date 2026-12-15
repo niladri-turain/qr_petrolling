@@ -8,8 +8,8 @@ import 'core/routes/route_generator.dart';
 import 'core/theme/app_theme.dart';
 import 'providers/auth_provider.dart';
 
-class QrPetrollingApp extends StatelessWidget {
-  const QrPetrollingApp({super.key});
+class QrPatrollingApp extends StatelessWidget {
+  const QrPatrollingApp({super.key});
 
   @override
   Widget build(BuildContext context) {
