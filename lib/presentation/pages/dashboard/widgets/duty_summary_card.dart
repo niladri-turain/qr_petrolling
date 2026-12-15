@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/date_formatter.dart';
+import '../../../../core/utils/l10n_extensions.dart';
 import '../../../../data/models/duty_model.dart';
 
 /// Navy card in the header: shift name, time, status and visit counts.
@@ -12,14 +13,15 @@ class DutySummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final p = duty.progress;
     final start = duty.startsAt;
     final isToday = start != null && DateUtils.isSameDay(start, DateTime.now());
     final dayLabel = start == null
         ? ''
         : isToday
-        ? 'Today'
-        : DateFormatter.dayMonth(start);
+        ? l10n.today
+        : DateFormatter.dayMonth(start, l10n);
 
     return Container(
       width: double.infinity,
@@ -36,11 +38,11 @@ class DutySummaryCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  isToday ? "TODAY'S DUTY" : 'NEXT DUTY',
-                  style: const TextStyle(
+                  isToday ? l10n.todaysDuty : l10n.nextDuty,
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    letterSpacing: 0.8,
+                    letterSpacing: context.tracking(0.8),
                     color: AppColors.textOnPrimaryMuted,
                   ),
                 ),
@@ -50,7 +52,7 @@ class DutySummaryCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            duty.shiftName.isEmpty ? 'Duty' : duty.shiftName,
+            duty.shiftName.isEmpty ? l10n.duty : duty.shiftName,
             style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: Colors.white),
           ),
           const SizedBox(height: 6),
@@ -72,9 +74,9 @@ class DutySummaryCard extends StatelessWidget {
           const SizedBox(height: 18),
           Row(
             children: [
-              _MiniStat(label: 'On time', value: p.completedOnTime, color: AppColors.accent),
-              _MiniStat(label: 'Late', value: p.completedLate, color: AppColors.warning),
-              _MiniStat(label: 'Missed', value: p.missed, color: const Color(0xFFF87171)),
+              _MiniStat(label: l10n.onTime, value: p.completedOnTime, color: AppColors.accent),
+              _MiniStat(label: l10n.late, value: p.completedLate, color: AppColors.warning),
+              _MiniStat(label: l10n.missed, value: p.missed, color: const Color(0xFFF87171)),
             ],
           ),
         ],
@@ -117,8 +119,8 @@ class DutyStatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, bg, fg) = switch (status) {
-      'on_duty' => ('On duty', AppColors.accent, AppColors.onAccent),
-      'upcoming' => ('Upcoming', const Color(0xFFFBBF24), const Color(0xFF4A2F00)),
+      'on_duty' => (context.l10n.onDuty, AppColors.accent, AppColors.onAccent),
+      'upcoming' => (context.l10n.upcoming, const Color(0xFFFBBF24), const Color(0xFF4A2F00)),
       '' => ('—', AppColors.primaryMuted, Colors.white),
       _ => (
         status.replaceAll('_', ' ').replaceFirstMapped(RegExp(r'^\w'), (m) => m[0]!.toUpperCase()),

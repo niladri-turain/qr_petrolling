@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/utils/l10n_extensions.dart';
 
 /// Shows "Resend code in 00:42" while counting, then a "Resend OTP" button.
 class ResendOtpTimer extends StatelessWidget {
@@ -20,35 +21,53 @@ class ResendOtpTimer extends StatelessWidget {
     const muted = TextStyle(fontSize: 14, color: AppColors.textSecondary);
 
     if (secondsLeft > 0) {
+      final (before, after) = splitMessage(context.l10n.resendIn);
       return Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           const Icon(Icons.timer_outlined, size: 18, color: AppColors.textSecondary),
           const SizedBox(width: 8),
-          const Flexible(child: Text('Resend code in ', style: muted)),
-          Text(
-            _time,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
-              fontFeatures: [FontFeature.tabularFigures()],
+          Flexible(
+            child: Text.rich(
+              TextSpan(
+                text: before,
+                children: [
+                  TextSpan(
+                    text: _time,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  TextSpan(text: after),
+                ],
+              ),
+              style: muted,
             ),
           ),
         ],
       );
     }
 
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        const Flexible(child: Text("Didn't get the code?", style: muted)),
-        TextButton(
-          onPressed: onResend,
-          style: TextButton.styleFrom(foregroundColor: AppColors.link),
-          child: const Text('Resend OTP', style: TextStyle(fontWeight: FontWeight.w700)),
-        ),
-      ],
+    // Wraps onto two lines when the translated texts are long.
+    return SizedBox(
+      width: double.infinity,
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(context.l10n.noCodeReceived, style: muted),
+          TextButton(
+            onPressed: onResend,
+            style: TextButton.styleFrom(foregroundColor: AppColors.link),
+            child: Text(
+              context.l10n.resendOtp,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

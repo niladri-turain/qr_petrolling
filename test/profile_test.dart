@@ -4,10 +4,8 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart';
 import 'package:qr_petrolling/core/constants/app_language.dart';
 import 'package:qr_petrolling/core/di/service_locator.dart';
-import 'package:qr_petrolling/core/routes/route_generator.dart';
 import 'package:qr_petrolling/core/services/storage_service.dart';
 import 'package:qr_petrolling/data/models/auth_session_model.dart';
 import 'package:qr_petrolling/data/models/guard_model.dart';
@@ -15,8 +13,9 @@ import 'package:qr_petrolling/presentation/pages/auth/login_page.dart';
 import 'package:qr_petrolling/presentation/pages/dashboard/dashboard_page.dart';
 import 'package:qr_petrolling/presentation/pages/profile/profile_page.dart';
 import 'package:qr_petrolling/presentation/widgets/user_avatar.dart';
-import 'package:qr_petrolling/providers/auth_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'test_app.dart';
 
 class _OkServer implements HttpClientAdapter {
   final paths = <String>[];
@@ -78,19 +77,7 @@ void main() {
       ),
     );
 
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AuthProvider>(
-        create: (_) => sl<AuthProvider>(),
-        // Start on the dashboard only (initialRoute would also build the splash
-        // underneath, whose timer pushes another dashboard).
-        child: MaterialApp(
-          onGenerateInitialRoutes: (_) => [
-            RouteGenerator.onGenerateRoute(const RouteSettings(name: '/dashboard')),
-          ],
-          onGenerateRoute: RouteGenerator.onGenerateRoute,
-        ),
-      ),
-    );
+    await tester.pumpWidget(testApp(initial: '/dashboard'));
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(DashboardPage), findsOneWidget);
 
@@ -118,9 +105,9 @@ void main() {
 
     // Language: English by default; picking one closes the popup and shows a toast
     Future<void> openLanguages() async {
-      await tester.ensureVisible(find.text('Select language'));
+      await tester.ensureVisible(find.byIcon(Icons.translate_rounded).first);
       await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(find.text('Select language'));
+      await tester.tap(find.byIcon(Icons.translate_rounded).first);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
     }
@@ -140,14 +127,24 @@ void main() {
     await tester.tap(find.byKey(const Key('language-bn')));
     await settle();
     expect(find.byType(Dialog), findsNothing);
-    expect(find.text('Bengali language selected'), findsOneWidget);
-    expect(find.text('Bengali'), findsOneWidget);
+    expect(find.text('বাংলা ভাষা নির্বাচন করা হয়েছে'), findsOneWidget);
+    expect(find.text('বাংলা'), findsOneWidget);
+    // The whole screen is now Bengali
+    expect(find.text('আমার প্রোফাইল'), findsOneWidget);
+    expect(find.text('ঠিকানা'), findsOneWidget);
     expect(storage.language, AppLanguage.bengali);
 
     await openLanguages();
     await tester.tap(find.byKey(const Key('language-hi')));
     await settle();
-    expect(find.text('Hindi language selected'), findsOneWidget);
+    expect(find.text('हिन्दी भाषा चुनी गई है'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await settle();
+
+    await openLanguages();
+    await tester.tap(find.byKey(const Key('language-en')));
+    await settle();
+    expect(find.text('English language selected'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
     await settle();
 

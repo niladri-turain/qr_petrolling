@@ -41,6 +41,9 @@ dependencies:
   mobile_scanner: ^7.5.0
   uuid: ^4.7.0
   audioplayers: ^6.7.1
+  flutter_localizations:
+    sdk: flutter
+  intl: any
 
 dev_dependencies:
   flutter_test:
@@ -64,6 +67,9 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # Builds AppLocalizations from lib/l10n/*.arb (see l10n.yaml)
+  generate: true
 
   assets:
     - assets/sounds/

@@ -6,7 +6,9 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/utils/date_formatter.dart';
+import '../../../core/utils/l10n_extensions.dart';
 import '../../../data/models/scan_history_model.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/history_provider.dart';
 import '../../widgets/app_bottom_nav_bar.dart';
@@ -47,7 +49,7 @@ class _HistoryViewState extends State<_HistoryView> {
     if (!mounted) return;
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(const SnackBar(content: Text('Session expired. Please sign in again.')));
+    ).showSnackBar(SnackBar(content: Text(context.l10n.sessionExpired)));
     Navigator.pushNamedAndRemoveUntil(context, AppRoutes.login, (_) => false);
   }
 
@@ -56,21 +58,21 @@ class _HistoryViewState extends State<_HistoryView> {
     return false;
   }
 
-  static String _dayLabel(DateTime d) {
+  static String _dayLabel(DateTime d, AppLocalizations l) {
     final today = DateUtils.dateOnly(DateTime.now());
     final day = DateUtils.dateOnly(d);
     final diff = today.difference(day).inDays;
-    if (diff == 0) return 'Today';
-    if (diff == 1) return 'Yesterday';
-    return '${DateFormatter.dayMonth(d)} ${d.year}';
+    if (diff == 0) return l.today;
+    if (diff == 1) return l.yesterday;
+    return '${DateFormatter.dayMonth(d, l)} ${d.year}';
   }
 
   /// Rows for the list: a day header before each new day, then its scans.
-  static List<Object> _rows(List<ScanHistoryModel> items) {
+  static List<Object> _rows(List<ScanHistoryModel> items, AppLocalizations l) {
     final rows = <Object>[];
     String? last;
     for (final s in items) {
-      final label = s.receivedAt == null ? 'Earlier' : _dayLabel(s.receivedAt!);
+      final label = s.receivedAt == null ? l.earlier : _dayLabel(s.receivedAt!, l);
       if (label != last) {
         rows.add(label);
         last = label;
@@ -83,8 +85,10 @@ class _HistoryViewState extends State<_HistoryView> {
   @override
   Widget build(BuildContext context) {
     final p = context.watch<HistoryProvider>();
+    final l10n = context.l10n;
+    final error = p.errorText(l10n);
     final visible = p.visibleItems;
-    final rows = _rows(visible);
+    final rows = _rows(visible, l10n);
     final accepted = p.items.where((s) => s.accepted).length;
     final rejected = p.items.length - accepted;
 
@@ -119,12 +123,12 @@ class _HistoryViewState extends State<_HistoryView> {
                 else if (p.items.isEmpty)
                   SliverFillRemaining(
                     hasScrollBody: false,
-                    child: _EmptyState(error: p.error, onRetry: _load),
+                    child: _EmptyState(error: error, onRetry: _load),
                   )
                 else ...[
-                  if (p.error != null)
+                  if (error != null)
                     SliverToBoxAdapter(
-                      child: _ErrorBanner(message: p.error!, onRetry: _load),
+                      child: _ErrorBanner(message: error, onRetry: _load),
                     ),
                   SliverToBoxAdapter(
                     child: Padding(
@@ -133,7 +137,7 @@ class _HistoryViewState extends State<_HistoryView> {
                         children: [
                           Expanded(
                             child: Text(
-                              '${visible.length} ${visible.length == 1 ? 'scan' : 'scans'}',
+                              l10n.scanCount(visible.length),
                               style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
@@ -159,7 +163,7 @@ class _HistoryViewState extends State<_HistoryView> {
                             ),
                             const SizedBox(height: 10),
                             Text(
-                              'No ${p.filter.label.toLowerCase()} scans',
+                              p.filter.emptyText(l10n),
                               style: const TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w600,
@@ -195,12 +199,12 @@ class _HistoryViewState extends State<_HistoryView> {
                               )
                             : p.hasMore && p.filter != HistoryFilter.all
                             // A filtered list may be too short to scroll for more.
-                            ? TextButton(onPressed: p.loadMore, child: const Text('Load more'))
+                            ? TextButton(onPressed: p.loadMore, child: Text(l10n.loadMore))
                             : p.hasMore
                             ? const SizedBox(height: 22)
-                            : const Text(
-                                "You're all caught up",
-                                style: TextStyle(fontSize: 12.5, color: AppColors.textHint),
+                            : Text(
+                                l10n.allCaughtUp,
+                                style: const TextStyle(fontSize: 12.5, color: AppColors.textHint),
                               ),
                       ),
                     ),
@@ -234,14 +238,14 @@ class _Header extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Scan History',
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: Colors.white),
+          Text(
+            context.l10n.historyTitle,
+            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: Colors.white),
           ),
           const SizedBox(height: 4),
-          const Text(
-            'Every checkpoint you have scanned',
-            style: TextStyle(fontSize: 14, color: AppColors.textOnPrimaryMuted),
+          Text(
+            context.l10n.historySubtitle,
+            style: const TextStyle(fontSize: 14, color: AppColors.textOnPrimaryMuted),
           ),
           if (showCounts) ...[
             const SizedBox(height: 16),
@@ -252,12 +256,12 @@ class _Header extends StatelessWidget {
                 _CountChip(
                   icon: Icons.check_circle_rounded,
                   color: AppColors.accent,
-                  text: '$accepted accepted',
+                  text: context.l10n.acceptedCount(accepted),
                 ),
                 _CountChip(
                   icon: Icons.cancel_rounded,
                   color: const Color(0xFFF87171),
-                  text: '$rejected missed',
+                  text: context.l10n.missedCount(rejected),
                 ),
               ],
             ),
@@ -314,10 +318,10 @@ class _DayHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(2, 14, 2, 10),
       child: Text(
         text.toUpperCase(),
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w700,
-          letterSpacing: 0.8,
+          letterSpacing: context.tracking(0.8),
           color: AppColors.textHint,
         ),
       ),
@@ -350,7 +354,7 @@ class _EmptyState extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           Text(
-            error == null ? 'No scan history found' : "Couldn't load history",
+            error == null ? context.l10n.noHistory : context.l10n.historyLoadFailed,
             style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
@@ -359,12 +363,12 @@ class _EmptyState extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            error ?? 'Checkpoints you scan will show up here.',
+            error ?? context.l10n.historyEmptyHint,
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
           ),
           const SizedBox(height: 18),
-          OutlinedButton(onPressed: onRetry, child: const Text('Refresh')),
+          OutlinedButton(onPressed: onRetry, child: Text(context.l10n.refresh)),
         ],
       ),
     );
@@ -400,7 +404,7 @@ class _ErrorBanner extends StatelessWidget {
           TextButton(
             onPressed: onRetry,
             style: TextButton.styleFrom(foregroundColor: AppColors.warningText),
-            child: const Text('Retry', style: TextStyle(fontWeight: FontWeight.w700)),
+            child: Text(context.l10n.retry, style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -456,7 +460,7 @@ class _FilterDropdown extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      f.label,
+                      f.label(context.l10n),
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
@@ -471,4 +475,20 @@ class _FilterDropdown extends StatelessWidget {
       ),
     );
   }
+}
+
+extension _HistoryFilterText on HistoryFilter {
+  String label(AppLocalizations l) => switch (this) {
+    HistoryFilter.all => l.all,
+    HistoryFilter.onTime => l.onTime,
+    HistoryFilter.late => l.late,
+    HistoryFilter.missed => l.missed,
+  };
+
+  String emptyText(AppLocalizations l) => switch (this) {
+    HistoryFilter.all => l.noHistory,
+    HistoryFilter.onTime => l.noOnTimeScans,
+    HistoryFilter.late => l.noLateScans,
+    HistoryFilter.missed => l.noMissedScans,
+  };
 }

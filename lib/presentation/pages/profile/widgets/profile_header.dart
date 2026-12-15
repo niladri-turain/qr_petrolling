@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/utils/l10n_extensions.dart';
 import '../../../widgets/user_avatar.dart';
 
 /// Navy header with a big avatar, name and employee code.
@@ -21,9 +22,9 @@ class ProfileHeader extends StatelessWidget {
       ),
       child: Column(
         children: [
-          const Text(
-            'My Profile',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colors.white),
+          Text(
+            context.l10n.myProfile,
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colors.white),
           ),
           const SizedBox(height: 18),
           Container(
@@ -43,7 +44,7 @@ class ProfileHeader extends StatelessWidget {
           if (employeeCode != null && employeeCode!.isNotEmpty) ...[
             const SizedBox(height: 4),
             Text(
-              'Security Guard · $employeeCode',
+              context.l10n.securityGuardCode(employeeCode!),
               style: const TextStyle(fontSize: 14, color: AppColors.textOnPrimaryMuted),
             ),
           ],

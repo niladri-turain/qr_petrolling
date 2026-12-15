@@ -9,18 +9,23 @@ abstract class BaseProvider extends ChangeNotifier {
   ViewState _state = ViewState.idle;
   String? _error;
   int? _errorStatus;
+  String? _errorCode;
 
   ViewState get state => _state;
   String? get error => _error;
 
   /// HTTP status of the last failed call (e.g. 401 when the token expired).
   int? get errorStatus => _errorStatus;
+
+  /// Error code from the server or [ApiException], used to translate [error].
+  String? get errorCode => _errorCode;
   bool get isLoading => _state == ViewState.loading;
 
-  void setState(ViewState s, {String? error, int? errorStatus}) {
+  void setState(ViewState s, {String? error, int? errorStatus, String? errorCode}) {
     _state = s;
     _error = error;
     _errorStatus = errorStatus;
+    _errorCode = errorCode;
     notifyListeners();
   }
 
@@ -32,9 +37,10 @@ abstract class BaseProvider extends ChangeNotifier {
       setState(ViewState.success);
       return result;
     } on ApiException catch (e) {
-      setState(ViewState.error, error: e.message, errorStatus: e.statusCode);
+      setState(ViewState.error, error: e.message, errorStatus: e.statusCode, errorCode: e.code);
     } catch (e) {
-      setState(ViewState.error, error: e.toString());
+      debugPrint('Unexpected error: $e');
+      setState(ViewState.error, error: e.toString(), errorCode: ApiException.unexpected);
     }
     return null;
   }

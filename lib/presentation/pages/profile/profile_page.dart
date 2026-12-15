@@ -3,13 +3,14 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_language.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/routes/app_routes.dart';
-import '../../../core/services/storage_service.dart';
+import '../../../core/utils/l10n_extensions.dart';
 import '../../../data/models/guard_model.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../providers/auth_provider.dart';
+import '../../../providers/locale_provider.dart';
 import '../../../providers/profile_provider.dart';
 import '../../widgets/app_bottom_nav_bar.dart';
 import '../../widgets/logout_button.dart';
@@ -37,8 +38,6 @@ class _ProfileView extends StatefulWidget {
 }
 
 class _ProfileViewState extends State<_ProfileView> {
-  AppLanguage _language = sl<StorageService>().language;
-
   @override
   void initState() {
     super.initState();
@@ -54,7 +53,7 @@ class _ProfileViewState extends State<_ProfileView> {
     if (!mounted) return;
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(const SnackBar(content: Text('Session expired. Please sign in again.')));
+    ).showSnackBar(SnackBar(content: Text(context.l10n.sessionExpired)));
     Navigator.pushNamedAndRemoveUntil(context, AppRoutes.login, (_) => false);
   }
 
@@ -69,17 +68,18 @@ class _ProfileViewState extends State<_ProfileView> {
   static String _orDash(String? v) => (v == null || v.trim().isEmpty) ? '—' : v.trim();
 
   Future<void> _selectLanguage() async {
-    final picked = await showLanguageDialog(context, _language);
+    final locale = context.read<LocaleProvider>();
+    final picked = await showLanguageDialog(context, locale.language);
     if (picked == null || !mounted) return;
-    setState(() => _language = picked);
-    sl<StorageService>().saveLanguage(picked);
+    locale.select(picked);
+    // This screen has not rebuilt yet, so take the toast text from the new language.
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 2),
-          content: Text('${picked.label} language selected'),
+          content: Text(lookupAppLocalizations(Locale(picked.code)).languageSelected),
         ),
       );
   }
@@ -90,21 +90,21 @@ class _ProfileViewState extends State<_ProfileView> {
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Log out?', style: TextStyle(fontWeight: FontWeight.w700)),
-        content: const Text(
-          'You will need to sign in again with an OTP to continue your patrol.',
-          style: TextStyle(color: AppColors.textSecondary, height: 1.4),
+        title: Text(ctx.l10n.logOutQuestion, style: const TextStyle(fontWeight: FontWeight.w700)),
+        content: Text(
+          ctx.l10n.logOutMessage,
+          style: const TextStyle(color: AppColors.textSecondary, height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
             style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
-            child: const Text('Cancel'),
+            child: Text(ctx.l10n.cancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: TextButton.styleFrom(foregroundColor: AppColors.error),
-            child: const Text('Log out', style: TextStyle(fontWeight: FontWeight.w700)),
+            child: Text(ctx.l10n.logOut, style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -121,6 +121,9 @@ class _ProfileViewState extends State<_ProfileView> {
     final p = context.watch<ProfileProvider>();
     final loggingOut = context.watch<AuthProvider>().isLoading;
     final g = p.guard;
+    final l10n = context.l10n;
+    final error = p.errorText(l10n);
+    final language = context.watch<LocaleProvider>().language;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -131,7 +134,7 @@ class _ProfileViewState extends State<_ProfileView> {
           onTabSelected: (tab) => AppBottomNavBar.navigate(context, NavTab.profile, tab),
         ),
         body: g == null
-            ? _EmptyState(loading: p.isLoading, error: p.error, onRetry: _load)
+            ? _EmptyState(loading: p.isLoading, error: error, onRetry: _load)
             : RefreshIndicator(
                 color: AppColors.primary,
                 onRefresh: _load,
@@ -145,19 +148,19 @@ class _ProfileViewState extends State<_ProfileView> {
                       padding: const EdgeInsets.fromLTRB(20, 24, 20, 48),
                       child: Column(
                         children: [
-                          if (p.error != null) ...[
-                            _ErrorBanner(message: p.error!, onRetry: _load),
+                          if (error != null) ...[
+                            _ErrorBanner(message: error, onRetry: _load),
                             const SizedBox(height: 16),
                           ],
-                          ProfileInfoCard(title: 'Personal details', items: _items(g)),
+                          ProfileInfoCard(title: l10n.personalDetails, items: _items(g)),
                           const SizedBox(height: 24),
                           ProfileInfoCard(
-                            title: 'Preferences',
+                            title: l10n.preferences,
                             items: [
                               ProfileInfoItem(
                                 icon: Icons.translate_rounded,
-                                label: 'Select language',
-                                value: _language.label,
+                                label: l10n.selectLanguage,
+                                value: language.nativeName,
                                 onTap: _selectLanguage,
                               ),
                             ],
@@ -177,16 +180,24 @@ class _ProfileViewState extends State<_ProfileView> {
   List<ProfileInfoItem> _items(GuardModel g) => [
     ProfileInfoItem(
       icon: Icons.phone_rounded,
-      label: 'Mobile number',
+      label: context.l10n.mobileNumber,
       value: formatMobile(g.mobile),
     ),
-    ProfileInfoItem(icon: Icons.mail_outline_rounded, label: 'Email', value: _orDash(g.email)),
+    ProfileInfoItem(
+      icon: Icons.mail_outline_rounded,
+      label: context.l10n.email,
+      value: _orDash(g.email),
+    ),
     ProfileInfoItem(
       icon: Icons.badge_outlined,
-      label: 'Employee code',
+      label: context.l10n.employeeCode,
       value: _orDash(g.employeeCode),
     ),
-    ProfileInfoItem(icon: Icons.location_on_outlined, label: 'Address', value: _orDash(g.address)),
+    ProfileInfoItem(
+      icon: Icons.location_on_outlined,
+      label: context.l10n.address,
+      value: _orDash(g.address),
+    ),
   ];
 }
 
@@ -218,7 +229,7 @@ class _ErrorBanner extends StatelessWidget {
           TextButton(
             onPressed: onRetry,
             style: TextButton.styleFrom(foregroundColor: AppColors.warningText),
-            child: const Text('Retry', style: TextStyle(fontWeight: FontWeight.w700)),
+            child: Text(context.l10n.retry, style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -251,7 +262,7 @@ class _EmptyState extends StatelessWidget {
               style: const TextStyle(color: AppColors.textSecondary),
             ),
             const SizedBox(height: 16),
-            OutlinedButton(onPressed: onRetry, child: const Text('Try again')),
+            OutlinedButton(onPressed: onRetry, child: Text(context.l10n.tryAgain)),
           ],
         ),
       ),

@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_petrolling/core/di/service_locator.dart';
-import 'package:qr_petrolling/core/routes/route_generator.dart';
 import 'package:qr_petrolling/data/models/duty_model.dart';
 import 'package:qr_petrolling/data/models/today_model.dart';
 import 'package:qr_petrolling/presentation/pages/dashboard/dashboard_page.dart';
@@ -14,9 +13,10 @@ import 'package:qr_petrolling/core/utils/date_formatter.dart';
 import 'package:qr_petrolling/presentation/pages/dashboard/widgets/current_visit_card.dart';
 import 'package:qr_petrolling/presentation/pages/scanner/scanner_page.dart';
 import 'package:qr_petrolling/presentation/widgets/countdown_text.dart';
-import 'package:qr_petrolling/providers/auth_provider.dart';
 import 'package:qr_petrolling/providers/dashboard_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'test_app.dart';
 
 String _iso(DateTime t) => t.toUtc().toIso8601String();
 
@@ -143,15 +143,7 @@ Future<_TodayServer> _pumpDashboard(WidgetTester tester, Map<String, dynamic> bo
   final server = _TodayServer(body);
   sl<Dio>().httpClientAdapter = server;
 
-  await tester.pumpWidget(
-    ChangeNotifierProvider<AuthProvider>(
-      create: (_) => sl<AuthProvider>(),
-      child: const MaterialApp(
-        home: DashboardPage(),
-        onGenerateRoute: RouteGenerator.onGenerateRoute,
-      ),
-    ),
-  );
+  await tester.pumpWidget(testApp(home: const DashboardPage()));
   await tester.pump();
   await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
   await tester.pump(const Duration(seconds: 1));
@@ -354,7 +346,7 @@ void main() {
   testWidgets('no open window shows the locked next checkpoint', (tester) async {
     await _pumpDashboard(tester, todayJson(DateTime.now(), withNow: false));
 
-    expect(find.text('No checkpoint open right now'), findsOneWidget);
+    expect(find.text('No checkpoint is open right now'), findsOneWidget);
     expect(find.text('Locked checkpoint'), findsOneWidget);
     expect(find.textContaining('Opens '), findsOneWidget);
     expect(find.text('Scan now'), findsNothing);

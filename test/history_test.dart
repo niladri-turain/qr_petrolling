@@ -4,13 +4,12 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart';
 import 'package:qr_petrolling/core/di/service_locator.dart';
-import 'package:qr_petrolling/core/routes/route_generator.dart';
 import 'package:qr_petrolling/presentation/pages/history/history_page.dart';
 import 'package:qr_petrolling/presentation/pages/history/widgets/history_tile.dart';
-import 'package:qr_petrolling/providers/auth_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'test_app.dart';
 
 Map<String, dynamic> _scan(
   String id,
@@ -65,15 +64,7 @@ Future<_HistoryServer> _pump(WidgetTester tester, List<Map<String, dynamic>> sca
   await setupServiceLocator();
   final server = _HistoryServer(scans);
   sl<Dio>().httpClientAdapter = server;
-  await tester.pumpWidget(
-    ChangeNotifierProvider<AuthProvider>(
-      create: (_) => sl<AuthProvider>(),
-      child: const MaterialApp(
-        home: HistoryPage(),
-        onGenerateRoute: RouteGenerator.onGenerateRoute,
-      ),
-    ),
-  );
+  await tester.pumpWidget(testApp(home: const HistoryPage()));
   await tester.pump();
   await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
   await tester.pump(const Duration(seconds: 1));

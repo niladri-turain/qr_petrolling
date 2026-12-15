@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/utils/l10n_extensions.dart';
 
 /// Full-width red outlined "Log out" button.
 class LogoutButton extends StatelessWidget {
@@ -29,12 +30,12 @@ class LogoutButton extends StatelessWidget {
                 height: 22,
                 child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.error),
               )
-            : const Row(
+            : Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.logout_rounded, size: 20),
-                  SizedBox(width: 8),
-                  Text('Log out'),
+                  const Icon(Icons.logout_rounded, size: 20),
+                  const SizedBox(width: 8),
+                  Text(context.l10n.logOut),
                 ],
               ),
       ),

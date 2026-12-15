@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/date_formatter.dart';
+import '../../../../core/utils/l10n_extensions.dart';
 import '../../../../data/models/scan_history_model.dart';
 
 /// One scan in the history list: checkpoint, location, time and result.
@@ -13,10 +14,10 @@ class HistoryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (Color fg, Color bg, IconData icon, String label) = !scan.accepted
-        ? (AppColors.error, AppColors.errorBg, Icons.close_rounded, 'Missed')
+        ? (AppColors.error, AppColors.errorBg, Icons.close_rounded, context.l10n.missed)
         : scan.late
-        ? (AppColors.warningText, AppColors.warningBg, Icons.schedule_rounded, 'Late')
-        : (AppColors.successText, AppColors.successBg, Icons.check_rounded, 'On time');
+        ? (AppColors.warningText, AppColors.warningBg, Icons.schedule_rounded, context.l10n.late)
+        : (AppColors.successText, AppColors.successBg, Icons.check_rounded, context.l10n.onTime);
     final at = scan.receivedAt;
 
     return Container(

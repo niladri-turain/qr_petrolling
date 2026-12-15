@@ -6,6 +6,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/utils/l10n_extensions.dart';
 import '../../../providers/auth_provider.dart';
 import '../../widgets/app_back_button.dart';
 import '../../widgets/otp_input_field.dart';
@@ -43,7 +44,9 @@ class _OtpPageState extends State<OtpPage> {
     final auth = context.read<AuthProvider>();
     final ok = await auth.resendOtp();
     if (!mounted) return;
-    _toast(ok ? 'A new code has been sent' : (auth.error ?? 'Could not resend the code'));
+    _toast(
+      ok ? context.l10n.otpResent : (auth.errorText(context.l10n) ?? context.l10n.otpResendFailed),
+    );
   }
 
   Future<void> _verify() async {
@@ -51,7 +54,7 @@ class _OtpPageState extends State<OtpPage> {
     if (auth.isLoading) return;
     final otp = _otpCtrl.text;
     if (otp.length < AppConstants.otpLength) {
-      setState(() => _error = 'Enter the 4-digit code');
+      setState(() => _error = context.l10n.enterOtp);
       return;
     }
 
@@ -60,7 +63,7 @@ class _OtpPageState extends State<OtpPage> {
     if (!mounted) return;
 
     if (!ok) {
-      setState(() => _error = auth.error ?? 'Incorrect code. Please try again.');
+      setState(() => _error = auth.errorText(context.l10n) ?? context.l10n.otpIncorrect);
       _otpCtrl.clear();
       return;
     }
@@ -76,6 +79,7 @@ class _OtpPageState extends State<OtpPage> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
+    final (sentBefore, sentAfter) = splitMessage(context.l10n.otpSentTo);
 
     return Scaffold(
       body: SafeArea(
@@ -100,11 +104,11 @@ class _OtpPageState extends State<OtpPage> {
                       child: const Icon(Icons.smartphone_rounded, size: 30, color: AppColors.link),
                     ),
                     const SizedBox(height: 16),
-                    const Text('Verify your number', style: AppTextStyles.h1),
+                    Text(context.l10n.verifyNumber, style: AppTextStyles.h1),
                     const SizedBox(height: 8),
                     Text.rich(
                       TextSpan(
-                        text: 'Enter the 4-digit code sent to ',
+                        text: sentBefore,
                         children: [
                           TextSpan(
                             text: _formattedMobile,
@@ -113,6 +117,7 @@ class _OtpPageState extends State<OtpPage> {
                               color: AppColors.textPrimary,
                             ),
                           ),
+                          TextSpan(text: sentAfter),
                         ],
                       ),
                       style: AppTextStyles.body,
@@ -136,7 +141,7 @@ class _OtpPageState extends State<OtpPage> {
                     const Spacer(),
                     const SizedBox(height: 24),
                     PrimaryButton(
-                      label: 'Verify & Continue',
+                      label: context.l10n.verifyContinue,
                       isLoading: auth.isLoading,
                       onPressed: _verify,
                     ),

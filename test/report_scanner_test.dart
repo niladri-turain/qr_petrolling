@@ -5,12 +5,13 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qr_petrolling/core/di/service_locator.dart';
-import 'package:qr_petrolling/core/routes/route_generator.dart';
 import 'package:qr_petrolling/data/models/checkpoint_model.dart';
 import 'package:qr_petrolling/presentation/pages/report/report_page.dart';
 import 'package:qr_petrolling/presentation/pages/scanner/scan_success_page.dart';
 import 'package:qr_petrolling/presentation/pages/scanner/scanner_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'test_app.dart';
 
 void main() {
   setUp(() async {
@@ -24,9 +25,7 @@ void main() {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      MaterialApp(home: home, onGenerateRoute: RouteGenerator.onGenerateRoute),
-    );
+    await tester.pumpWidget(testApp(home: home));
     await tester.pump(const Duration(seconds: 1));
   }
 

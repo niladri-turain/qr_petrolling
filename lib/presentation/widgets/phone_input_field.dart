@@ -5,6 +5,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/validators.dart';
+import '../../core/utils/l10n_extensions.dart';
 import 'verified_badge.dart';
 
 /// Mobile number field with a fixed +91 country code (10 digits).
@@ -62,15 +63,15 @@ class _PhoneInputFieldState extends State<PhoneInputField> {
     final borderColor = hasError
         ? AppColors.error
         : _isValid
-            ? AppColors.accent
-            : _focus.hasFocus
-            ? AppColors.link
-            : AppColors.inputBorder;
+        ? AppColors.accent
+        : _focus.hasFocus
+        ? AppColors.link
+        : AppColors.inputBorder;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Mobile number', style: AppTextStyles.label),
+        Text(context.l10n.mobileNumber, style: AppTextStyles.label),
         const SizedBox(height: 8),
         AnimatedContainer(
           duration: const Duration(milliseconds: 250),
@@ -124,7 +125,7 @@ class _PhoneInputFieldState extends State<PhoneInputField> {
               ),
               Padding(
                 padding: const EdgeInsets.only(right: 10),
-                child: VerifiedBadge(visible: _isValid && !hasError),
+                child: VerifiedBadge(visible: _isValid && !hasError, label: context.l10n.verified),
               ),
             ],
           ),
@@ -133,17 +134,14 @@ class _PhoneInputFieldState extends State<PhoneInputField> {
         AnimatedSwitcher(
           duration: const Duration(milliseconds: 200),
           child: Text(
-            widget.errorText ??
-                (_isValid
-                    ? 'Valid number. Tap Send OTP to continue.'
-                    : "We'll send a 4-digit verification code by SMS."),
+            widget.errorText ?? (_isValid ? context.l10n.validNumberHint : context.l10n.smsHint),
             key: ValueKey('${hasError}_$_isValid'),
             style: AppTextStyles.caption.copyWith(
               color: hasError
                   ? AppColors.error
                   : _isValid
-                      ? AppColors.successText
-                      : null,
+                  ? AppColors.successText
+                  : null,
             ),
           ),
         ),

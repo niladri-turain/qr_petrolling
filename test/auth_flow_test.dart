@@ -83,6 +83,17 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     await tester.pump(const Duration(seconds: 1));
 
+    // New install: language screen. Tapping a language switches it at once
+    expect(find.text('Choose your language'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('language-hi')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('अपनी भाषा चुनें'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('language-en')));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Continue'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
     // Login: validation
     expect(find.text('+91'), findsOneWidget);
     await tester.tap(find.text('Send OTP'));
@@ -108,7 +119,7 @@ void main() {
     final storage = sl<StorageService>();
     expect(storage.otpChallenge?.challengeId, 'ch-1');
     expect(find.textContaining('+91 98765 43210', findRichText: true), findsOneWidget);
-    expect(find.textContaining('Resend code in'), findsOneWidget);
+    expect(find.textContaining('Resend code in', findRichText: true), findsOneWidget);
 
     // Wrong code -> server message
     await tester.runAsync(() async {
@@ -137,6 +148,25 @@ void main() {
     expect(storage.isLoggedIn, isTrue);
     expect(find.byType(DashboardPage), findsOneWidget);
     expect(find.text('Test Guard'), findsOneWidget);
+
+    await sl.reset();
+  });
+
+  testWidgets('language screen is skipped once chosen, and the choice is kept', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({'app_language': 'bn', 'app_language_confirmed': true});
+    await setupServiceLocator();
+    await tester.pumpWidget(const QrPatrollingApp());
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text('স্বাগতম, গার্ড'), findsOneWidget);
+    expect(find.text('OTP পাঠান'), findsOneWidget);
+    await tester.tap(find.text('OTP পাঠান'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('আপনার মোবাইল নম্বর লিখুন'), findsOneWidget);
 
     await sl.reset();
   });

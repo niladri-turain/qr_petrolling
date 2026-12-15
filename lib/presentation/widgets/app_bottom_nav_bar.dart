@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/routes/app_routes.dart';
+import '../../core/utils/l10n_extensions.dart';
 
 enum NavTab {
   home(AppRoutes.dashboard),
@@ -37,6 +38,7 @@ class AppBottomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return Container(
@@ -48,10 +50,20 @@ class AppBottomNavBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          _item(NavTab.home, Icons.home_outlined, Icons.home_rounded, 'Home'),
-          _item(NavTab.history, Icons.history_rounded, Icons.history_rounded, 'History'),
-          _item(NavTab.report, Icons.description_outlined, Icons.description_rounded, 'Report'),
-          _item(NavTab.profile, Icons.person_outline_rounded, Icons.person_rounded, 'Profile'),
+          _item(NavTab.home, Icons.home_outlined, Icons.home_rounded, l10n.navHome),
+          _item(NavTab.history, Icons.history_rounded, Icons.history_rounded, l10n.navHistory),
+          _item(
+            NavTab.report,
+            Icons.description_outlined,
+            Icons.description_rounded,
+            l10n.navReport,
+          ),
+          _item(
+            NavTab.profile,
+            Icons.person_outline_rounded,
+            Icons.person_rounded,
+            l10n.navProfile,
+          ),
         ],
       ),
     );
@@ -97,6 +109,8 @@ class _NavItem extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 11,
               fontWeight: active ? FontWeight.w700 : FontWeight.w600,

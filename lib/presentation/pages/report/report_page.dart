@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/l10n_extensions.dart';
 import '../../widgets/app_bottom_nav_bar.dart';
 
 /// Patrol report: not built yet, shows a centred "Coming soon".
@@ -39,19 +40,23 @@ class ReportPage extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  const Text(
-                    'Coming soon',
-                    style: TextStyle(
+                  Text(
+                    context.l10n.comingSoon,
+                    style: const TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.w800,
                       color: AppColors.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'Patrol reports will be available here soon.',
+                  Text(
+                    context.l10n.reportComingSoon,
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.textSecondary),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      height: 1.4,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                 ],
               ),

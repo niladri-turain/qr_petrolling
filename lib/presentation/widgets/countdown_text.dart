@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../core/utils/l10n_extensions.dart';
 
 import 'package:flutter/material.dart';
 
@@ -7,8 +8,9 @@ import 'package:flutter/material.dart';
 class CountdownText extends StatefulWidget {
   final DateTime target;
   final Duration clockOffset;
-  final String prefix;
-  final String suffix;
+
+  /// Sentence around the time, e.g. l10n.unlocksIn.
+  final String Function(String time) message;
   final TextStyle? style;
   final TextStyle? timeStyle;
   final TextAlign textAlign;
@@ -20,8 +22,7 @@ class CountdownText extends StatefulWidget {
     super.key,
     required this.target,
     this.clockOffset = Duration.zero,
-    this.prefix = '',
-    this.suffix = '',
+    required this.message,
     this.style,
     this.timeStyle,
     this.textAlign = TextAlign.center,
@@ -76,12 +77,13 @@ class _CountdownTextState extends State<CountdownText> {
 
   @override
   Widget build(BuildContext context) {
+    final (before, after) = splitMessage(widget.message);
     return Text.rich(
       TextSpan(
-        text: widget.prefix,
+        text: before,
         children: [
           TextSpan(text: CountdownText.format(_left), style: widget.timeStyle),
-          if (widget.suffix.isNotEmpty) TextSpan(text: widget.suffix),
+          TextSpan(text: after),
         ],
       ),
       style: widget.style,

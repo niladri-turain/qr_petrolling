@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/date_formatter.dart';
+import '../../../../core/utils/l10n_extensions.dart';
 import '../../../widgets/notification_button.dart';
 import '../../../widgets/user_avatar.dart';
 
@@ -35,7 +36,7 @@ class DashboardHeader extends StatelessWidget {
               Expanded(
                 child: Semantics(
                   button: true,
-                  label: 'Open profile',
+                  label: context.l10n.openProfile,
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: onProfileTap,
@@ -48,7 +49,7 @@ class DashboardHeader extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                DateFormatter.greeting(),
+                                DateFormatter.greeting(context.l10n),
                                 style: const TextStyle(
                                   fontSize: 13,
                                   color: AppColors.textOnPrimaryMuted,

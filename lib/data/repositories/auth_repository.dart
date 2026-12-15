@@ -30,7 +30,10 @@ class AuthRepository {
   Future<AuthSessionModel> verifyOtp(String otp) async {
     final challenge = _storage.otpChallenge;
     if (challenge == null) {
-      throw ApiException('OTP session expired. Please request a new code.');
+      throw ApiException(
+        'OTP session expired. Please request a new code.',
+        code: ApiException.otpExpired,
+      );
     }
     final res = await _api.post(
       ApiEndpoints.verifyOtp,

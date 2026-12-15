@@ -10,6 +10,7 @@ import '../../data/repositories/task_repository.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/dashboard_provider.dart';
 import '../../providers/history_provider.dart';
+import '../../providers/locale_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../providers/report_provider.dart';
 import '../../providers/scanner_provider.dart';
@@ -39,6 +40,7 @@ Future<void> setupServiceLocator() async {
   sl.registerLazySingleton<ProfileRepository>(() => ProfileRepository(sl(), sl()));
 
   // Providers (factory = new instance each time it is requested)
+  sl.registerFactory<LocaleProvider>(() => LocaleProvider(sl()));
   sl.registerFactory<AuthProvider>(() => AuthProvider(sl()));
   sl.registerFactory<DashboardProvider>(() => DashboardProvider(sl(), sl()));
   sl.registerFactory<HistoryProvider>(() => HistoryProvider(sl()));

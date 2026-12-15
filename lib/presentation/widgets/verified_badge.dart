@@ -8,7 +8,7 @@ class VerifiedBadge extends StatelessWidget {
   final bool visible;
   final String label;
 
-  const VerifiedBadge({super.key, required this.visible, this.label = 'Verified'});
+  const VerifiedBadge({super.key, required this.visible, required this.label});
 
   @override
   Widget build(BuildContext context) {

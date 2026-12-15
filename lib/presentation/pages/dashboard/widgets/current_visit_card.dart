@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/date_formatter.dart';
+import '../../../../core/utils/l10n_extensions.dart';
 import '../../../../data/models/duty_model.dart';
 import '../../../widgets/animated_qr_icon.dart';
 import '../../../widgets/countdown_text.dart';
@@ -51,10 +52,10 @@ class CheckpointGrid extends StatelessWidget {
           Expanded(
             child: current != null
                 ? CurrentVisitCard(visit: current!, scannedAt: scannedAt, onScan: onScan, now: now)
-                : const _Cell(
+                : _Cell(
                     child: _Placeholder(
                       icon: Icons.hourglass_empty_rounded,
-                      text: 'No checkpoint open right now',
+                      text: context.l10n.noCheckpointOpen,
                     ),
                   ),
           ),
@@ -67,10 +68,10 @@ class CheckpointGrid extends StatelessWidget {
                     clockOffset: clockOffset,
                     onTimerDone: onTimerDone,
                   )
-                : const _Cell(
+                : _Cell(
                     child: _Placeholder(
                       icon: Icons.flag_outlined,
-                      text: 'This is the last checkpoint',
+                      text: context.l10n.lastCheckpoint,
                     ),
                   ),
           ),
@@ -99,6 +100,7 @@ class CurrentVisitCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final scanned = scannedAt != null;
     final we = visit.windowEnd;
     final pastEnd = now != null && we != null && now!.isAfter(we);
@@ -121,7 +123,7 @@ class CurrentVisitCard extends StatelessWidget {
                 : _LiveBadge(color: grace ? AppColors.warning : AppColors.success),
           ),
           const SizedBox(height: 14),
-          _Title(visit.checkpointName ?? 'Checkpoint'),
+          _Title(visit.checkpointName ?? l10n.checkpoint),
           if (visit.locationText != null) ...[
             const SizedBox(height: 3),
             Text(
@@ -133,18 +135,18 @@ class CurrentVisitCard extends StatelessWidget {
           ],
           const SizedBox(height: 4),
           if (scanned)
-            _Status('Scanned · ${DateFormatter.time(scannedAt!)}', AppColors.successText)
+            _Status(l10n.scannedTime(DateFormatter.time(scannedAt!)), AppColors.successText)
           else if (grace && end != null) ...[
-            _Status('Grace time', AppColors.warningText),
+            _Status(l10n.graceTime, AppColors.warningText),
             const SizedBox(height: 2),
             Text(
-              'Scan before ${DateFormatter.time(end)}',
+              l10n.scanBefore(DateFormatter.time(end)),
               style: const TextStyle(fontSize: 12.5, color: AppColors.warningText),
             ),
           ] else if (end != null)
             _Status(
               visit.windowStart == null
-                  ? 'Ends ${DateFormatter.time(end)}'
+                  ? l10n.endsAt(DateFormatter.time(end))
                   : DateFormatter.compactRange(visit.windowStart!, end),
               grace ? AppColors.warningText : AppColors.successText,
             ),
@@ -162,12 +164,12 @@ class CurrentVisitCard extends StatelessWidget {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    AnimatedQrIcon(size: 26),
-                    SizedBox(width: 8),
-                    Flexible(child: Text('Scan now', maxLines: 1, overflow: TextOverflow.fade)),
+                    const AnimatedQrIcon(size: 26),
+                    const SizedBox(width: 8),
+                    Flexible(child: Text(l10n.scanNow, maxLines: 1, overflow: TextOverflow.fade)),
                   ],
                 ),
               ),
@@ -207,7 +209,7 @@ class UpcomingVisitCard extends StatelessWidget {
           const AnimatedLock(),
           const SizedBox(height: 12),
           Text(
-            revealed ? visit.checkpointName! : 'Locked checkpoint',
+            revealed ? visit.checkpointName! : context.l10n.lockedCheckpoint,
             textAlign: TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
@@ -221,7 +223,7 @@ class UpcomingVisitCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               visit.windowEnd == null
-                  ? 'Opens ${DateFormatter.time(start)}'
+                  ? context.l10n.opensAt(DateFormatter.time(start))
                   : DateFormatter.compactRange(start, visit.windowEnd!),
               textAlign: TextAlign.center,
               style: const TextStyle(
@@ -244,7 +246,7 @@ class UpcomingVisitCard extends StatelessWidget {
               child: CountdownText(
                 target: start,
                 clockOffset: clockOffset,
-                prefix: 'Unlocks in ',
+                message: context.l10n.unlocksIn,
                 onDone: onTimerDone,
                 style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
                 timeStyle: const TextStyle(

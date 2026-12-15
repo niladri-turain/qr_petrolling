@@ -1,0 +1,241 @@
+{
+  "@@locale": "en",
+  "tagline": "Smart patrol. Verified rounds.",
+  "version": "Version {number}",
+  "@version": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseLanguageTitle": "Choose your language",
+  "chooseLanguageSubtitle": "The whole app will use this language. You can change it later from Profile.",
+  "continueLabel": "Continue",
+  "selectLanguage": "Select language",
+  "languageSelected": "English language selected",
+  "close": "Close",
+  "back": "Back",
+  "retry": "Retry",
+  "tryAgain": "Try again",
+  "refresh": "Refresh",
+  "cancel": "Cancel",
+  "onTime": "On time",
+  "late": "Late",
+  "missed": "Missed",
+  "all": "All",
+  "today": "Today",
+  "yesterday": "Yesterday",
+  "earlier": "Earlier",
+  "checkpoint": "Checkpoint",
+  "checkpoints": "Checkpoints",
+  "scanNow": "Scan now",
+  "mobileNumber": "Mobile number",
+  "sessionExpired": "Session expired. Please sign in again.",
+  "navHome": "Home",
+  "navHistory": "History",
+  "navReport": "Report",
+  "navProfile": "Profile",
+  "welcomeGuard": "Welcome, Guard",
+  "loginSubtitle": "Sign in with your registered mobile number to see today's patrol tasks.",
+  "sendOtp": "Send OTP",
+  "accessManaged": "Access is managed by your admin",
+  "verified": "Verified",
+  "validNumberHint": "Valid number. Tap Send OTP to continue.",
+  "smsHint": "We'll send a 4-digit verification code by SMS.",
+  "enterMobile": "Please enter your mobile number",
+  "invalidMobile": "Enter a valid 10-digit mobile number",
+  "otpSendFailed": "Could not send OTP. Please try again.",
+  "verifyNumber": "Verify your number",
+  "otpSentTo": "Enter the 4-digit code sent to {mobile}",
+  "@otpSentTo": {
+    "placeholders": {
+      "mobile": {
+        "type": "String"
+      }
+    }
+  },
+  "otpResent": "A new code has been sent",
+  "otpResendFailed": "Could not resend the code",
+  "enterOtp": "Enter the 4-digit code",
+  "otpIncorrect": "Incorrect code. Please try again.",
+  "verifyContinue": "Verify & Continue",
+  "resendIn": "Resend code in {time}",
+  "@resendIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "noCodeReceived": "Didn't get the code?",
+  "resendOtp": "Resend OTP",
+  "goodMorning": "Good morning,",
+  "goodAfternoon": "Good afternoon,",
+  "goodEvening": "Good evening,",
+  "openProfile": "Open profile",
+  "todaysDuty": "TODAY'S DUTY",
+  "nextDuty": "NEXT DUTY",
+  "duty": "Duty",
+  "onDuty": "On duty",
+  "upcoming": "Upcoming",
+  "noDutyToday": "No duty for you today.",
+  "dutyNotStarted": "Your duty has not started yet",
+  "noMoreCheckpoints": "No more checkpoints today",
+  "noCheckpointOpen": "No checkpoint is open right now",
+  "nextUnlocksAt": "Next checkpoint unlocks at {time}",
+  "@nextUnlocksAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "lastCheckpoint": "This is the last checkpoint",
+  "scannedTime": "Scanned · {time}",
+  "@scannedTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "graceTime": "Grace time",
+  "graceTimeCaps": "GRACE TIME",
+  "scanBefore": "Scan before {time}",
+  "@scanBefore": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "endsAt": "Ends {time}",
+  "@endsAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "opensAt": "Opens {time}",
+  "@opensAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "lockedCheckpoint": "Locked checkpoint",
+  "unlocksIn": "Unlocks in {time}",
+  "@unlocksIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "windowToast": "Scan {name} now! Closes in {time}",
+  "@windowToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "graceToast": "Window is over. Scan {name} in {time} or it will be missed.",
+  "@graceToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "scanCheckpoint": "Scan Checkpoint",
+  "flashlight": "Flashlight",
+  "verifying": "Verifying…",
+  "scanHint": "Align the QR code on the wall inside the frame.\nIt scans automatically.",
+  "cameraDenied": "Camera permission is off.\nAllow it in Settings to scan.",
+  "cameraUnavailable": "Camera not available",
+  "checkpointVerified": "Checkpoint verified",
+  "verifiedMessage": "{name} has been marked as scanned and added to your patrol report.",
+  "@verifiedMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "location": "Location",
+  "scannedAt": "Scanned at",
+  "status": "Status",
+  "returningHome": "Returning to Home…  Tap to go now",
+  "historyTitle": "Scan History",
+  "historySubtitle": "Every checkpoint you have scanned",
+  "acceptedCount": "{count} accepted",
+  "@acceptedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "missedCount": "{count} missed",
+  "@missedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scanCount": "{count, plural, =1{1 scan} other{{count} scans}}",
+  "@scanCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noOnTimeScans": "No on time scans",
+  "noLateScans": "No late scans",
+  "noMissedScans": "No missed scans",
+  "loadMore": "Load more",
+  "allCaughtUp": "You're all caught up",
+  "noHistory": "No scan history found",
+  "historyLoadFailed": "Couldn't load history",
+  "historyEmptyHint": "Checkpoints you scan will show up here.",
+  "comingSoon": "Coming soon",
+  "reportComingSoon": "Patrol reports will be available here soon.",
+  "myProfile": "My Profile",
+  "securityGuardCode": "Security Guard · {code}",
+  "@securityGuardCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "personalDetails": "Personal details",
+  "preferences": "Preferences",
+  "email": "Email",
+  "employeeCode": "Employee code",
+  "address": "Address",
+  "logOut": "Log out",
+  "logOutQuestion": "Log out?",
+  "logOutMessage": "You will need to sign in again with an OTP to continue your patrol.",
+  "errorTimeout": "Connection timed out. Please try again.",
+  "errorNoInternet": "No internet connection.",
+  "errorCancelled": "Request cancelled.",
+  "errorGeneric": "Something went wrong.",
+  "errorOtpExpired": "OTP session expired. Please request a new code.",
+  "errorOtpCooldown": "Please wait before asking for a new code.",
+  "errorWrongQr": "This QR code is not for this checkpoint.",
+  "errorWindowClosed": "The time for this checkpoint is over.",
+  "months": "Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec"
+}

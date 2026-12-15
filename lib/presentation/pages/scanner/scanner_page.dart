@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/routes/app_routes.dart';
+import '../../../core/utils/l10n_extensions.dart';
 import '../../../data/models/checkpoint_model.dart';
 import '../../../data/models/scan_log_model.dart';
 import '../../../data/models/scan_result_model.dart';
@@ -81,7 +82,7 @@ class _ScannerViewState extends State<_ScannerView> {
   String get _pillText {
     final c = widget.checkpoint;
     final loc = widget.location?.replaceAll(' · ', ', ');
-    if (c == null) return loc ?? 'No checkpoint open';
+    if (c == null) return loc ?? context.l10n.noCheckpointOpen;
     return loc == null ? c.name : '${c.name} · $loc';
   }
 
@@ -106,7 +107,7 @@ class _ScannerViewState extends State<_ScannerView> {
     final visitId = widget.visitId;
     if (_busy) return;
     if (visitId == null) {
-      _toast('No checkpoint is open right now');
+      _toast(context.l10n.noCheckpointOpen);
       return;
     }
     final p = context.read<ScannerProvider>();
@@ -126,7 +127,7 @@ class _ScannerViewState extends State<_ScannerView> {
     if (p.sessionExpired) {
       await context.read<AuthProvider>().logout();
       if (!mounted) return;
-      _toast('Session expired. Please sign in again.');
+      _toast(context.l10n.sessionExpired);
       Navigator.pushNamedAndRemoveUntil(context, AppRoutes.login, (_) => false);
       return;
     }
@@ -143,7 +144,7 @@ class _ScannerViewState extends State<_ScannerView> {
     final log = ScanLogModel(
       id: DateTime.now().millisecondsSinceEpoch,
       checkpointId: c?.id ?? 0,
-      checkpointName: r.checkpointName ?? c?.name ?? 'Checkpoint',
+      checkpointName: r.checkpointName ?? c?.name ?? context.l10n.checkpoint,
       floorName: widget.location ?? '',
       scannedAt: r.scannedAt,
       status: r.isLate ? 'late' : 'on_time',
@@ -188,6 +189,7 @@ class _ScannerViewState extends State<_ScannerView> {
   Widget build(BuildContext context) {
     final p = context.watch<ScannerProvider>();
     final cam = _camera;
+    final error = p.errorText(context.l10n);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -201,11 +203,11 @@ class _ScannerViewState extends State<_ScannerView> {
                 Row(
                   children: [
                     const AppBackButton(dark: true),
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'Scan Checkpoint',
+                        context.l10n.scanCheckpoint,
                         textAlign: TextAlign.center,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
                           color: Colors.white,
@@ -216,7 +218,7 @@ class _ScannerViewState extends State<_ScannerView> {
                       icon: _torchOn ? Icons.flash_on_rounded : Icons.flash_off_rounded,
                       dark: true,
                       active: _torchOn,
-                      tooltip: 'Flashlight',
+                      tooltip: context.l10n.flashlight,
                       onPressed: _toggleTorch,
                     ),
                   ],
@@ -240,25 +242,26 @@ class _ScannerViewState extends State<_ScannerView> {
                   ),
                 ),
                 const SizedBox(height: 24),
-                if (_busy && p.error == null)
-                  const Row(
+                if (_busy && error == null)
+                  Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      SizedBox.square(
+                      const SizedBox.square(
                         dimension: 18,
                         child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent),
                       ),
-                      SizedBox(width: 10),
-                      Text('Verifying…', style: TextStyle(fontSize: 14, color: Colors.white)),
+                      const SizedBox(width: 10),
+                      Text(
+                        context.l10n.verifying,
+                        style: const TextStyle(fontSize: 14, color: Colors.white),
+                      ),
                     ],
                   )
-                else if (p.error != null)
-                  _ScanError(message: p.error!)
+                else if (error != null)
+                  _ScanError(message: error)
                 else
                   Text(
-                    widget.visitId == null
-                        ? 'No checkpoint is open right now.'
-                        : 'Align the QR code on the wall inside the frame.\nIt scans automatically.',
+                    widget.visitId == null ? context.l10n.noCheckpointOpen : context.l10n.scanHint,
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 14, height: 1.5, color: AppColors.scannerText),
                   ),
@@ -321,9 +324,7 @@ class _CameraError extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Text(
-            denied
-                ? 'Camera permission is off.\nAllow it in Settings to scan.'
-                : 'Camera not available',
+            denied ? context.l10n.cameraDenied : context.l10n.cameraUnavailable,
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 13, color: AppColors.scannerText),
           ),

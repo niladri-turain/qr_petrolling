@@ -43,7 +43,8 @@ class PrimaryButton extends StatelessWidget {
             : Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(label),
+                  // Long translations shrink to fit instead of overflowing.
+                  Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(label))),
                   if (trailingIcon != null) ...[
                     const SizedBox(width: 8),
                     Icon(trailingIcon, size: 18),

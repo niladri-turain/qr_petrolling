@@ -1,3 +1,5 @@
+import '../../l10n/app_localizations.dart';
+
 class Validators {
   Validators._();
 
@@ -7,10 +9,10 @@ class Validators {
   static bool isValidMobile(String value) => _indianMobile.hasMatch(value.trim());
 
   /// Returns an error message, or null when the number is valid.
-  static String? mobile(String value) {
+  static String? mobile(String value, AppLocalizations l) {
     final v = value.trim();
-    if (v.isEmpty) return 'Please enter your mobile number';
-    if (!isValidMobile(v)) return 'Enter a valid 10-digit mobile number';
+    if (v.isEmpty) return l.enterMobile;
+    if (!isValidMobile(v)) return l.invalidMobile;
     return null;
   }
 }

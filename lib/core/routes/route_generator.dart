@@ -6,6 +6,7 @@ import '../../presentation/pages/history/history_page.dart';
 import '../../presentation/pages/auth/login_page.dart';
 import '../../presentation/pages/auth/otp_page.dart';
 import '../../presentation/pages/dashboard/dashboard_page.dart';
+import '../../presentation/pages/language/language_page.dart';
 import '../../presentation/pages/profile/profile_page.dart';
 import '../../presentation/pages/report/report_page.dart';
 import '../../presentation/pages/scanner/scan_success_page.dart';
@@ -22,6 +23,8 @@ class RouteGenerator {
     switch (settings.name) {
       case AppRoutes.splash:
         return _page(const SplashPage(), settings);
+      case AppRoutes.language:
+        return _page(const LanguagePage(), settings);
       case AppRoutes.login:
         return _page(const LoginPage(), settings);
       case AppRoutes.otp:

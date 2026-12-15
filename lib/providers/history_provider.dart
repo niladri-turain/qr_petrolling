@@ -4,14 +4,10 @@ import 'base_provider.dart';
 
 /// History list filter, in dropdown order.
 enum HistoryFilter {
-  all('All'),
-  onTime('On time'),
-  late('Late'),
-  missed('Missed');
-
-  final String label;
-
-  const HistoryFilter(this.label);
+  all,
+  onTime,
+  late,
+  missed;
 
   bool matches(ScanHistoryModel s) => switch (this) {
     HistoryFilter.all => true,

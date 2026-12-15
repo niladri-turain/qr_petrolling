@@ -1,5 +1,5 @@
 /// Languages offered on the Profile screen. English is the default.
-/// The choice is only remembered for now; the app text is not translated yet.
+/// App texts live in lib/l10n/app_<code>.arb.
 enum AppLanguage {
   english('en', 'English', 'English', 'A'),
   bengali('bn', 'Bengali', 'বাংলা', 'অ'),
@@ -7,6 +7,8 @@ enum AppLanguage {
 
   final String code;
   final String label;
+
+  /// The language's name written in the language itself.
   final String nativeName;
 
   /// Letter shown in the option's round badge.

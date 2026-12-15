@@ -6,4 +6,5 @@ class StorageKeys {
   static const String guard = 'guard';
   static const String otpChallenge = 'otp_challenge';
   static const String language = 'app_language';
+  static const String languageConfirmed = 'app_language_confirmed';
 }

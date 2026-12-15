@@ -53,6 +53,11 @@ class StorageService {
 
   Future<void> saveLanguage(AppLanguage l) => _prefs.setString(StorageKeys.language, l.code);
 
+  /// True once the first-launch language screen has been completed.
+  bool get languageConfirmed => _prefs.getBool(StorageKeys.languageConfirmed) ?? false;
+
+  Future<void> confirmLanguage() => _prefs.setBool(StorageKeys.languageConfirmed, true);
+
   Future<void> clear() async {
     await _prefs.remove(StorageKeys.accessToken);
     await _prefs.remove(StorageKeys.tokenExpiresAt);

@@ -7,6 +7,7 @@ import '../../../core/constants/app_strings.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/validators.dart';
+import '../../../core/utils/l10n_extensions.dart';
 import '../../../providers/auth_provider.dart';
 import '../../widgets/app_logo.dart';
 import '../../widgets/phone_input_field.dart';
@@ -31,7 +32,7 @@ class _LoginPageState extends State<LoginPage> {
 
   Future<void> _sendOtp() async {
     final mobile = _mobileCtrl.text.trim();
-    final error = Validators.mobile(mobile);
+    final error = Validators.mobile(mobile, context.l10n);
     setState(() => _error = error);
     if (error != null) return;
 
@@ -40,7 +41,7 @@ class _LoginPageState extends State<LoginPage> {
     final ok = await auth.requestOtp(mobile);
     if (!mounted) return;
     if (!ok) {
-      setState(() => _error = auth.error ?? 'Could not send OTP. Please try again.');
+      setState(() => _error = auth.errorText(context.l10n) ?? context.l10n.otpSendFailed);
       return;
     }
     Navigator.pushNamed(context, AppRoutes.otp, arguments: mobile);
@@ -64,12 +65,9 @@ class _LoginPageState extends State<LoginPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Welcome, Guard', style: AppTextStyles.h1),
+                        Text(context.l10n.welcomeGuard, style: AppTextStyles.h1),
                         const SizedBox(height: 8),
-                        const Text(
-                          "Sign in with your registered mobile number to see today's patrol tasks.",
-                          style: AppTextStyles.body,
-                        ),
+                        Text(context.l10n.loginSubtitle, style: AppTextStyles.body),
                         const SizedBox(height: 28),
                         PhoneInputField(
                           controller: _mobileCtrl,
@@ -81,7 +79,7 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         const SizedBox(height: 28),
                         PrimaryButton(
-                          label: 'Send OTP',
+                          label: context.l10n.sendOtp,
                           trailingIcon: Icons.arrow_forward_rounded,
                           isLoading: context.watch<AuthProvider>().isLoading,
                           onPressed: _sendOtp,
@@ -137,19 +135,19 @@ class _SecureFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const SafeArea(
+    return SafeArea(
       top: false,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(28, 24, 28, 24),
+        padding: const EdgeInsets.fromLTRB(28, 24, 28, 24),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.shield_outlined, size: 16, color: AppColors.textSecondary),
-            SizedBox(width: 8),
+            const Icon(Icons.shield_outlined, size: 16, color: AppColors.textSecondary),
+            const SizedBox(width: 8),
             Flexible(
               child: Text(
-                'Access is managed by your admin',
-                style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                context.l10n.accessManaged,
+                style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
               ),
             ),
           ],

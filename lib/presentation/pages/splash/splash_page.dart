@@ -8,7 +8,9 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/routes/app_routes.dart';
+import '../../../core/utils/l10n_extensions.dart';
 import '../../../providers/auth_provider.dart';
+import '../../../providers/locale_provider.dart';
 import '../../widgets/app_logo.dart';
 
 class SplashPage extends StatefulWidget {
@@ -32,6 +34,11 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
 
   void _next() {
     if (!mounted) return;
+    // New install: ask for the language first.
+    if (!context.read<LocaleProvider>().isConfirmed) {
+      Navigator.pushReplacementNamed(context, AppRoutes.language);
+      return;
+    }
     final loggedIn = context.read<AuthProvider>().isLoggedIn;
     Navigator.pushReplacementNamed(context, loggedIn ? AppRoutes.dashboard : AppRoutes.login);
   }
@@ -62,11 +69,11 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
                     opacity: fade,
                     child: ScaleTransition(
                       scale: Tween(begin: 0.9, end: 1.0).animate(fade),
-                      child: const Column(
+                      child: Column(
                         children: [
-                          AppLogo(size: 112),
-                          SizedBox(height: 24),
-                          Text(
+                          const AppLogo(size: 112),
+                          const SizedBox(height: 24),
+                          const Text(
                             AppStrings.appName,
                             style: TextStyle(
                               fontSize: 34,
@@ -75,10 +82,13 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
                               letterSpacing: -0.5,
                             ),
                           ),
-                          SizedBox(height: 8),
+                          const SizedBox(height: 8),
                           Text(
-                            AppStrings.tagline,
-                            style: TextStyle(fontSize: 15, color: AppColors.textOnPrimaryMuted),
+                            context.l10n.tagline,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              color: AppColors.textOnPrimaryMuted,
+                            ),
                           ),
                         ],
                       ),
@@ -87,9 +97,9 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
                   const Spacer(),
                   const _LoadingDots(),
                   const SizedBox(height: 16),
-                  const Text(
-                    AppStrings.appVersion,
-                    style: TextStyle(fontSize: 12, color: AppColors.textOnPrimaryMuted),
+                  Text(
+                    context.l10n.version(AppStrings.appVersion),
+                    style: const TextStyle(fontSize: 12, color: AppColors.textOnPrimaryMuted),
                   ),
                   const SizedBox(height: 32),
                 ],
@@ -140,9 +150,7 @@ class _PulsingRingsState extends State<_PulsingRings> with SingleTickerProviderS
             maxHeight: double.infinity,
             child: Stack(
               alignment: Alignment.center,
-              children: [
-                for (var i = _sizes.length - 1; i >= 0; i--) _buildRing(i),
-              ],
+              children: [for (var i = _sizes.length - 1; i >= 0; i--) _buildRing(i)],
             ),
           );
         },

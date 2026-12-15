@@ -7,6 +7,7 @@ import '../../../core/di/service_locator.dart';
 import '../../../core/services/alert_service.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/utils/date_formatter.dart';
+import '../../../core/utils/l10n_extensions.dart';
 import '../../../data/models/checkpoint_model.dart';
 import '../../../data/models/duty_model.dart';
 import '../../../data/models/scan_log_model.dart';
@@ -68,7 +69,7 @@ class _DashboardViewState extends State<_DashboardView> {
     if (!mounted) return;
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(const SnackBar(content: Text('Session expired. Please sign in again.')));
+    ).showSnackBar(SnackBar(content: Text(context.l10n.sessionExpired)));
     Navigator.pushNamedAndRemoveUntil(context, AppRoutes.login, (_) => false);
   }
 
@@ -82,7 +83,7 @@ class _DashboardViewState extends State<_DashboardView> {
     if (target == null) return;
     sl<AlertService>().beep();
     _alertVisitId = v.id;
-    final name = v.checkpointName ?? 'the checkpoint';
+    final name = v.checkpointName ?? context.l10n.checkpoint;
     const white = TextStyle(fontWeight: FontWeight.w600, color: Colors.white);
 
     ScaffoldMessenger.of(context)
@@ -106,12 +107,12 @@ class _DashboardViewState extends State<_DashboardView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (grace)
-                      const Text(
-                        'GRACE TIME',
+                      Text(
+                        context.l10n.graceTimeCaps,
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w800,
-                          letterSpacing: 0.8,
+                          letterSpacing: context.tracking(0.8),
                           color: Colors.white,
                         ),
                       ),
@@ -119,10 +120,9 @@ class _DashboardViewState extends State<_DashboardView> {
                       target: target,
                       clockOffset: p.clockOffset,
                       textAlign: TextAlign.start,
-                      prefix: grace
-                          ? 'Window is over. Scan $name in '
-                          : 'Scan $name now! Closes in ',
-                      suffix: grace ? ' or it will be missed.' : '',
+                      message: (time) => grace
+                          ? context.l10n.graceToast(name, time)
+                          : context.l10n.windowToast(name, time),
                       style: white,
                       timeStyle: const TextStyle(
                         fontWeight: FontWeight.w900,
@@ -160,8 +160,8 @@ class _DashboardViewState extends State<_DashboardView> {
       final opens = p.nextVisit?.windowStart;
       _toast(
         opens == null
-            ? 'No checkpoint is open right now'
-            : 'Next checkpoint unlocks at ${DateFormatter.time(opens)}',
+            ? context.l10n.noCheckpointOpen
+            : context.l10n.nextUnlocksAt(DateFormatter.time(opens)),
       );
       return;
     }
@@ -171,7 +171,7 @@ class _DashboardViewState extends State<_DashboardView> {
       arguments: ScannerArgs(
         checkpoint: CheckpointModel(
           id: v.sequence,
-          name: v.checkpointName ?? 'Checkpoint',
+          name: v.checkpointName ?? context.l10n.checkpoint,
           qrCode: v.checkpointCode ?? '',
         ),
         location: v.locationText,
@@ -207,6 +207,8 @@ class _DashboardViewState extends State<_DashboardView> {
   @override
   Widget build(BuildContext context) {
     final p = context.watch<DashboardProvider>();
+    final l10n = context.l10n;
+    final error = p.errorText(l10n);
     final duty = p.duty;
     final current = p.currentVisit;
     final slot = p.currentSlot;
@@ -237,14 +239,14 @@ class _DashboardViewState extends State<_DashboardView> {
               else if (duty == null)
                 SliverFillRemaining(
                   hasScrollBody: false,
-                  child: _EmptyState(message: p.error ?? 'No duty for you today.', onRetry: _load),
+                  child: _EmptyState(message: error ?? l10n.noDutyToday, onRetry: _load),
                 )
               else ...[
-                if (p.error != null)
+                if (error != null)
                   SliverToBoxAdapter(
-                    child: _ErrorBanner(message: p.error!, onRetry: _load),
+                    child: _ErrorBanner(message: error, onRetry: _load),
                   ),
-                const _SectionTitle('Checkpoints').asSliver(),
+                _SectionTitle(l10n.checkpoints).asSliver(),
                 SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   sliver: SliverToBoxAdapter(
@@ -256,9 +258,7 @@ class _DashboardViewState extends State<_DashboardView> {
                       onScan: () => _scan(current, p),
                       clockOffset: p.clockOffset,
                       onTimerDone: p.onCountdownDone,
-                      emptyText: duty.isUpcoming
-                          ? 'Your duty has not started yet'
-                          : 'No more checkpoints today',
+                      emptyText: duty.isUpcoming ? l10n.dutyNotStarted : l10n.noMoreCheckpoints,
                     ),
                   ),
                 ),
@@ -328,7 +328,7 @@ class _ErrorBanner extends StatelessWidget {
           TextButton(
             onPressed: onRetry,
             style: TextButton.styleFrom(foregroundColor: AppColors.warningText),
-            child: const Text('Retry', style: TextStyle(fontWeight: FontWeight.w700)),
+            child: Text(context.l10n.retry, style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -357,7 +357,7 @@ class _EmptyState extends StatelessWidget {
             style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
           ),
           const SizedBox(height: 16),
-          OutlinedButton(onPressed: onRetry, child: const Text('Refresh')),
+          OutlinedButton(onPressed: onRetry, child: Text(context.l10n.refresh)),
         ],
       ),
     );
@@ -383,9 +383,13 @@ class _ToastScanButton extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
       ),
-      child: const Row(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
-        children: [AnimatedQrIcon(size: 24), SizedBox(width: 8), Text('Scan now')],
+        children: [
+          const AnimatedQrIcon(size: 24),
+          const SizedBox(width: 8),
+          Text(context.l10n.scanNow),
+        ],
       ),
     );
   }

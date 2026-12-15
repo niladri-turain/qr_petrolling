@@ -1,3 +1,5 @@
+import '../../l10n/app_localizations.dart';
+
 class DateFormatter {
   DateFormatter._();
 
@@ -15,21 +17,16 @@ class DateFormatter {
   }
 
   /// Good morning / afternoon / evening, based on the current hour.
-  static String greeting([DateTime? now]) {
+  static String greeting(AppLocalizations l, [DateTime? now]) {
     final h = (now ?? DateTime.now()).hour;
-    if (h < 12) return 'Good morning,';
-    if (h < 17) return 'Good afternoon,';
-    return 'Good evening,';
+    if (h < 12) return l.goodMorning;
+    if (h < 17) return l.goodAfternoon;
+    return l.goodEvening;
   }
 
-  static const _months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-  ];
-
   /// "09 Dec"
-  static String dayMonth(DateTime d) =>
-      '${d.day.toString().padLeft(2, '0')} ${_months[d.month - 1]}';
+  static String dayMonth(DateTime d, AppLocalizations l) =>
+      '${d.day.toString().padLeft(2, '0')} ${l.months.split(',')[d.month - 1]}';
 
   /// "8:00–9:28 PM" (AM/PM written once when both times share it).
   static String compactRange(DateTime start, DateTime end) {

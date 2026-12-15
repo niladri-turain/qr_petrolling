@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/date_formatter.dart';
+import '../../../core/utils/l10n_extensions.dart';
 import '../../../data/models/scan_log_model.dart';
 
 /// Shown right after a successful scan, then returns to Home on its own.
@@ -54,9 +55,10 @@ class _ScanSuccessPageState extends State<ScanSuccessPage> with TickerProviderSt
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final log = widget.log;
     final late = log?.status == 'late';
-    final name = log?.checkpointName ?? 'Checkpoint';
+    final name = log?.checkpointName ?? l10n.checkpoint;
     final at = log?.scannedAt;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -75,9 +77,10 @@ class _ScanSuccessPageState extends State<ScanSuccessPage> with TickerProviderSt
                   opacity: CurvedAnimation(parent: _pop, curve: const Interval(0.4, 1)),
                   child: Column(
                     children: [
-                      const Text(
-                        'Checkpoint verified',
-                        style: TextStyle(
+                      Text(
+                        l10n.checkpointVerified,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
                           fontSize: 26,
                           fontWeight: FontWeight.w800,
                           color: AppColors.textPrimary,
@@ -85,7 +88,7 @@ class _ScanSuccessPageState extends State<ScanSuccessPage> with TickerProviderSt
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        '$name has been marked as scanned and added to your patrol report.',
+                        l10n.verifiedMessage(name),
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           fontSize: 15,
@@ -97,17 +100,17 @@ class _ScanSuccessPageState extends State<ScanSuccessPage> with TickerProviderSt
                         const SizedBox(height: 26),
                         _DetailsCard(
                           rows: [
-                            ('Checkpoint', name, null),
-                            if (log.floorName.isNotEmpty) ('Location', log.floorName, null),
+                            (l10n.checkpoint, name, null),
+                            if (log.floorName.isNotEmpty) (l10n.location, log.floorName, null),
                             if (at != null)
                               (
-                                'Scanned at',
-                                '${DateFormatter.time(at)} · ${DateFormatter.dayMonth(at)} ${at.year}',
+                                l10n.scannedAt,
+                                '${DateFormatter.time(at)} · ${DateFormatter.dayMonth(at, l10n)} ${at.year}',
                                 null,
                               ),
                             (
-                              'Status',
-                              late ? 'Late' : 'On time',
+                              l10n.status,
+                              late ? l10n.late : l10n.onTime,
                               late ? AppColors.warningText : AppColors.successText,
                             ),
                           ],
@@ -133,9 +136,10 @@ class _ScanSuccessPageState extends State<ScanSuccessPage> with TickerProviderSt
                 TextButton(
                   onPressed: _close,
                   style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
-                  child: const Text(
-                    'Returning to Home…  Tap to go now',
-                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                  child: Text(
+                    l10n.returningHome,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
                   ),
                 ),
               ],
